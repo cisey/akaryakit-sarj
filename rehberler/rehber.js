@@ -29,6 +29,27 @@
       .replace(/û/g, "u");
   }
 
+  // Generated guides share this script. The source template already renders these links for new guides.
+  const footer = document.querySelector("footer.foot");
+  if (footer && !footer.querySelector("[data-atlas-footer-links]")) {
+    const links = document.createElement("p");
+    links.dataset.atlasFooterLinks = "";
+    links.style.cssText = "margin:.65rem 0 0;line-height:1.6;text-align:center;font-size:.82rem";
+    const link = (label, href) => {
+      const anchor = document.createElement("a");
+      anchor.href = href;
+      anchor.textContent = label;
+      anchor.style.cssText = "color:inherit;text-decoration:underline;text-underline-offset:.15em";
+      return anchor;
+    };
+    const separator = document.createElement("span");
+    separator.textContent = " · ";
+    separator.setAttribute("aria-hidden", "true");
+    links.append(link("Tüm projeler", "https://cisey.github.io/"), separator,
+      link("GitHub", "https://github.com/cisey/yakit-sarj-atlasi"));
+    footer.append(links);
+  }
+
   // Tema anahtari
   const temaBtn = $("temaBtn");
   function syncTema() {

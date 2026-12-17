@@ -311,6 +311,7 @@ def sayfa_html_uret(
   <footer class="foot">
     ⛽ Yakıt &amp; Şarj Radarı · Harita: © OpenStreetMap<br>
     <a href="./index.html">Tüm 81 İl ve İlçe Sayfaları</a> · <a href="../">Etkileşimli Ana Uygulama</a> · <a href="../hakkinda.html">Hakkında</a>
+    <p data-atlas-footer-links style="margin:.65rem 0 0;line-height:1.6;text-align:center;font-size:.82rem"><a href="https://cisey.github.io/" style="color:inherit;text-decoration:underline;text-underline-offset:.15em">Tüm projeler</a> <span aria-hidden="true">·</span> <a href="https://github.com/cisey/yakit-sarj-atlasi" style="color:inherit;text-decoration:underline;text-underline-offset:.15em">GitHub</a></p>
   </footer>
 </div>
 
@@ -550,6 +551,7 @@ def dizin_html_uret(il_ozetleri, toplam_istasyon, toplam_yakit, toplam_sarj, top
 
   <footer class="foot">
     ⛽ Yakıt &amp; Şarj Radarı · <a href="../">Ana Uygulamaya Dön</a> · <a href="../hakkinda.html">Hakkında</a>
+    <p data-atlas-footer-links style="margin:.65rem 0 0;line-height:1.6;text-align:center;font-size:.82rem"><a href="https://cisey.github.io/" style="color:inherit;text-decoration:underline;text-underline-offset:.15em">Tüm projeler</a> <span aria-hidden="true">·</span> <a href="https://github.com/cisey/yakit-sarj-atlasi" style="color:inherit;text-decoration:underline;text-underline-offset:.15em">GitHub</a></p>
   </footer>
 </div>
 
