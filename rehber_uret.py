@@ -514,6 +514,7 @@ def dizin_html_uret(il_ozetleri, toplam_istasyon, toplam_yakit, toplam_sarj, top
 .yukari-btn:hover {{ background: var(--accent); color: #fff; }}
 </style>
 <script>try{{var _t=localStorage.getItem('tema');document.documentElement.dataset.tema=(_t==='light')?'light':'dark';}}catch(e){{document.documentElement.dataset.tema='dark';}}</script>
+<link rel="stylesheet" href="../atlas-family.css">
 </head>
 <body>
 <div class="wrap">

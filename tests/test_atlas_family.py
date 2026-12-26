@@ -1,0 +1,33 @@
+"""Fast local contract checks for the Atlas design family (stdlib only)."""
+from pathlib import Path
+import re
+import unittest
+ROOT=Path(__file__).resolve().parents[1]
+
+class AtlasFamilyTests(unittest.TestCase):
+    def test_palette_and_focus(self):
+        css=(ROOT/'atlas-family.css').read_text(encoding='utf8')
+        for token in ('#f4f6f9','#121722','#111827','#f1f5f9','#cbd5e1','#394557','#0369a1','#38bdf8','Segoe UI','min-height:44px','outline:3px'):
+            self.assertIn(token,css)
+        self.assertIn('html[data-tema="light"]',css)
+        self.assertIn('html[data-tema="dark"]',css)
+
+    def test_shared_guide_css_and_cache(self):
+        guide=ROOT/'rehberler'/'rehber.css'
+        self.assertTrue(guide.read_text(encoding='utf8').startswith('@import url("../atlas-family.css");'))
+        self.assertTrue((guide.parent/'../atlas-family.css').resolve().is_file())
+        for name in ('index.html','hakkinda.html','istasyonlar.html'):
+            self.assertIn('href="./atlas-family.css"',(ROOT/name).read_text(encoding='utf8'))
+        for name in ('Sakarya-Sapanca.html','Kocaeli.html','index.html'):
+            self.assertIn('href="./rehber.css"',(ROOT/'rehberler'/name).read_text(encoding='utf8'))
+        sw=(ROOT/'sw.js').read_text(encoding='utf8')
+        self.assertIn("CACHE_PREFIX+'v12'",sw)
+        self.assertIn("'atlas-family.css'",sw)
+
+    def test_type_marker_uses_existing_data(self):
+        index=(ROOT/'index.html').read_text(encoding='utf8')
+        guide=(ROOT/'rehberler'/'rehber.js').read_text(encoding='utf8')
+        self.assertEqual(index.count("x[8]===1?'atlas-row-charge':'atlas-row-fuel'"),3)
+        self.assertEqual(guide.count("x.t===1?'atlas-row-charge':'atlas-row-fuel'"),1)
+
+if __name__=='__main__':unittest.main()
