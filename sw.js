@@ -1,8 +1,8 @@
 // Yakıt ve Şarj Atlası — çevrimdışı önbellek
 const CACHE_PREFIX='akaryakit-sarj-';
-const V=CACHE_PREFIX+'v12';
+const V=CACHE_PREFIX+'v13';
 const SCOPE=new URL(self.registration.scope);
-const KABUK=['./','index.html','hakkinda.html','atlas-family.css','istasyonlar_yakit.json','manifest.webmanifest','icon-192.png','icon-512.png'];
+const KABUK=['./','index.html','hakkinda.html','atlas-family.css','atlas-layout.js','istasyonlar_yakit.json','manifest.webmanifest','icon-192.png','icon-512.png'];
 const DIS=['https://unpkg.com/leaflet@1.9.4/dist/leaflet.js','https://unpkg.com/leaflet@1.9.4/dist/leaflet.css','https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js','https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css','https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css'];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(V).then(c=>Promise.all([c.addAll(KABUK),...DIS.map(u=>c.add(u).catch(()=>{}))])).then(()=>self.skipWaiting()));

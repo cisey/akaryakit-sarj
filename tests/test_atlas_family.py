@@ -21,8 +21,20 @@ class AtlasFamilyTests(unittest.TestCase):
         for name in ('Sakarya-Sapanca.html','Kocaeli.html','index.html'):
             self.assertIn('href="./rehber.css"',(ROOT/'rehberler'/name).read_text(encoding='utf8'))
         sw=(ROOT/'sw.js').read_text(encoding='utf8')
-        self.assertIn("CACHE_PREFIX+'v12'",sw)
+        self.assertIn("CACHE_PREFIX+'v13'",sw)
         self.assertIn("'atlas-family.css'",sw)
+        self.assertIn("'atlas-layout.js'",sw)
+
+    def test_layout_shared_paths_and_narrow_mode(self):
+        js=(ROOT/'atlas-layout.js').read_text(encoding='utf8')
+        self.assertIn('akaryakit-sarj-layout-v1',js)
+        self.assertIn('aria-pressed',js)
+        for name in ('index.html','istasyonlar.html','hakkinda.html'):
+            self.assertIn('src="./atlas-layout.js"',(ROOT/name).read_text(encoding='utf8'))
+        self.assertIn("new URL('../atlas-layout.js'",(ROOT/'rehberler'/'rehber.js').read_text(encoding='utf8'))
+        css=(ROOT/'atlas-family.css').read_text(encoding='utf8')
+        self.assertIn('@media(max-width:899px)',css)
+        self.assertIn('data-atlas-layout="mobile"',css)
 
     def test_type_marker_uses_existing_data(self):
         index=(ROOT/'index.html').read_text(encoding='utf8')

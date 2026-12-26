@@ -345,6 +345,9 @@
   let gosterilen = LIM;
   let sonImza = "";
   let map = null;
+  window.addEventListener('atlas-layout-change', () => requestAnimationFrame(() => {
+    if (map && mapEl.style.display !== 'none') map.invalidateSize({ pan: false });
+  }));
   let katman = null;
   let pin = null;
   let konum = null;
@@ -830,4 +833,13 @@
   markaListesiDoldur();
   hashOku();
   draw();
+})();
+
+/* Existing tracked and future generated guides share the same layout preference script. */
+(function () {
+  const current = document.currentScript;
+  if (!current || !current.src || window.__atlasFuelLayout) return;
+  const script = document.createElement('script');
+  script.src = new URL('../atlas-layout.js', current.src).href;
+  document.head.append(script);
 })();
