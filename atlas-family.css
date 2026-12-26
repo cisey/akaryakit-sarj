@@ -1,0 +1,72 @@
+/* Atlas family 2026-12 — shared palette, typography and spacing. Native data-tema is retained. */
+:root, html[data-tema="dark"] {
+  color-scheme: dark;
+  --atlas-bg:#121722; --atlas-panel:#1b2331; --atlas-card2:#232e3e;
+  --atlas-ink:#f1f5f9; --atlas-muted:#a9b6c8; --atlas-line:#394557;
+  --atlas-accent:#38bdf8; --atlas-on-accent:#09131c; --atlas-accent-soft:rgba(56,189,248,.16);
+  --atlas-food:#fb923c; --atlas-fuel:#60a5fa; --atlas-charge:#c4b5fd;
+  --atlas-category-soft:rgba(251,146,60,.12); --atlas-fuel-soft:rgba(96,165,250,.12); --atlas-charge-soft:rgba(196,181,253,.12);
+  --atlas-shadow:0 2px 8px rgba(0,0,0,.16);
+  --atlas-font:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+}
+html[data-tema="light"] {
+  color-scheme:light;
+  --atlas-bg:#f4f6f9; --atlas-panel:#fff; --atlas-card2:#eef2f7;
+  --atlas-ink:#111827; --atlas-muted:#526071; --atlas-line:#cbd5e1;
+  --atlas-accent:#0369a1; --atlas-on-accent:#fff; --atlas-accent-soft:rgba(3,105,161,.09);
+  --atlas-food:#c2410c; --atlas-fuel:#1d4ed8; --atlas-charge:#6d28d9;
+  --atlas-category-soft:rgba(194,65,12,.08); --atlas-fuel-soft:rgba(29,78,216,.08); --atlas-charge-soft:rgba(109,40,217,.08);
+  --atlas-shadow:0 2px 7px rgba(15,23,42,.06);
+}
+/* Compatibility aliases keep each original page's existing CSS and JS intact. */
+:root,html[data-tema="dark"],html[data-tema="light"] {
+  --bg:var(--atlas-bg); --panel:var(--atlas-panel); --card:var(--atlas-panel); --card-bg:var(--atlas-panel);
+  --card2:var(--atlas-card2); --card-hover:var(--atlas-card2); --text:var(--atlas-ink); --ink:var(--atlas-ink); --text-main:var(--atlas-ink); --tx:var(--atlas-ink);
+  --muted:var(--atlas-muted); --text-muted:var(--atlas-muted); --mt:var(--atlas-muted);
+  --line:var(--atlas-line); --card-border:var(--atlas-line); --ln:var(--atlas-line);
+  --accent:var(--atlas-accent); --ac:var(--atlas-accent); --accent-soft:var(--atlas-accent-soft); --accent-glow:var(--atlas-accent-soft); --on-accent:var(--atlas-on-accent);
+  --control:var(--atlas-card2); --option:var(--atlas-panel); --badge:var(--atlas-accent-soft); --soft:var(--atlas-muted); --btn:var(--atlas-card2); --sel:var(--atlas-panel); --tint:var(--atlas-card2); --paper:var(--atlas-bg);
+}
+html body, html[data-tema="dark"] body, html[data-tema="light"] body {
+  background-color:var(--atlas-bg); background-image:none; color:var(--atlas-ink);
+  font-family:var(--atlas-font); font-size:15px; line-height:1.45;
+}
+button,input,select,textarea {font-family:var(--atlas-font);font-size:14px;line-height:1.3;}
+button,input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),select,textarea {min-height:44px; border-radius:10px;}
+button {min-width:44px;}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible {outline:3px solid var(--atlas-accent);outline-offset:2px;}
+h1 {font-size:20px;line-height:1.25;font-weight:700;letter-spacing:-.015em;}
+h2 {font-size:16px;line-height:1.35;font-weight:700;letter-spacing:0;text-transform:none;}
+.row {min-width:0;gap:8px;padding:10px 12px;}
+.row .body,.row .bd,.row .info,.row .nm{min-width:0;overflow-wrap:anywhere;}
+.nm,.ad,.g b {font-size:15px;line-height:1.32;font-weight:650;overflow-wrap:anywhere;}
+.meta,.meta-tags,.meta-adres,.sub-meta,.alt,.g small {font-size:12px;line-height:1.35;color:var(--atlas-muted);}
+.pill,.tema-btn,.back-btn,.menu-btn,.nav-menu-btn,a.back,a.geri,.git,.map-btn,.daha-btn,.daha {min-height:44px;border-radius:10px;align-items:center;}
+.git,.map-btn {display:inline-flex;justify-content:center;}
+.kart,.konum-kart,.liste,.liste-kutu,.card-group,#list>div,.k,.il-kart {border-radius:12px;box-shadow:var(--atlas-shadow);}
+#map {border-radius:12px;}
+.frow,.iki-sutun {gap:8px;}
+.frow>* {min-width:0;}
+@media(max-width:600px){
+  .frow,.iki-sutun{flex-wrap:wrap;}
+  .frow>input,.frow>select,.iki-sutun>input,.iki-sutun>select{flex:1 1 calc(50% - 8px);min-width:0;}
+  #list>div{grid-template-columns:minmax(0,1fr);}
+}
+@media(prefers-reduced-motion:reduce){button,a{scroll-behavior:auto;}}
+/* Keep station brand badges and map marker palettes unchanged. Category stripe adds non-brand identity. */
+.atlas-row-fuel {border-inline-start:3px solid var(--atlas-fuel);}
+.atlas-row-charge {border-inline-start:3px solid var(--atlas-charge);}
+.atlas-row-fuel .atlas-category-label {color:var(--atlas-fuel);}
+.atlas-row-charge .atlas-category-label {color:var(--atlas-charge);}
+.atlas-category-label {font-size:12px;font-weight:600;line-height:1.3;}
+.atlas-row-fuel:hover{background-color:var(--atlas-fuel-soft);}
+.atlas-row-charge:hover{background-color:var(--atlas-charge-soft);}
+@media(min-width:1050px){
+  .kap,.wrap{max-width:1180px;}
+  .liste,.card-group{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
+  .liste>.row:not(.atlas-row-fuel):not(.atlas-row-charge),.liste>.bos,.card-group>.bos{grid-column:1/-1;}
+}
+@media(max-width:600px){.kap,.wrap{max-width:100%;min-width:0;padding-inline:12px;}.row{min-width:0;}}
+
+/* Navigation drawer is a touch surface, including its native quick links. */
+.nav-quick-btn,.nav-prov-toggle,#navGuideSearch{min-height:44px;}

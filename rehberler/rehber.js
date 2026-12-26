@@ -484,11 +484,12 @@
       ? `<div class="ok"><b>${esc(mesafeYazi(dm))}</b><small>${x.t === 1 ? "⚡ Şarj" : "⛽ Yakıt"}</small></div>`
       : "";
 
-    return `<div class="row">
+    return `<div class="row ${x.t===1?'atlas-row-charge':'atlas-row-fuel'}">
       ${solHtml}
       <div class="body">
         <div class="nm">${esc(x.n)}</div>
         <div class="meta">
+          <span class="atlas-category-label">${x.t===1?'Şarj':'Akaryakıt'}</span>
           <span class="br" style="background:${renk}">${esc(mAd)}</span>
           <span>${esc(konumMeta)}</span>
           ${ozl ? `<span class="tag">${esc(ozl)}</span>` : ""}

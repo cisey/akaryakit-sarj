@@ -10,7 +10,6 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 :root{--bg:#0b0f17;--card:#141b29;--card2:#1b2434;--line:rgba(255,255,255,.1);--text:#f8fafc;--muted:#94a3b8;--accent:#38bdf8;--accent-soft:rgba(56,189,248,.16);--gold:#fbbf24;--gold-soft:rgba(251,191,36,.14);--green:#34d399}
@@ -106,6 +105,7 @@ html:not([data-tema="light"]) #map .leaflet-tile-pane{filter:grayscale(85%) inve
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<link rel="stylesheet" href="./atlas-family.css">
 </head><body><div class="kap">
 <div class="ust"><div class="ust-sol"><button class="pill nav-menu-btn" id="openNavBtn" type="button" aria-label="İl ve ilçe menüsü" aria-controls="navDrawer" aria-expanded="false" title="Menü ve İl/İlçe Sayfaları">☰</button><h1 style="margin:0">⛽ Yakıt ve Şarj Atlası</h1></div><button class="pill" id="temaBtn" aria-label="Açık temaya geç">☀️</button></div>
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><a class="pill" href="https://cisey.github.io/" style="text-decoration:none">← Ana sayfa</a><a class="pill" href="./istasyonlar.html" style="text-decoration:none">İstasyon Kartları</a><a class="pill" href="./rehberler/" style="text-decoration:none">📚 İl / İlçe Sayfaları</a><button class="pill on" id="kurBtn" style="display:none">📲 Ana ekrana ekle</button></div>
@@ -388,8 +388,8 @@ function ciz(gps){
   let h='<div class="liste">'+l.slice(0,S.adet).map(o=>{
     const x=o.x,b=BR[x[0]],r=o.rel!=null?o.rel:o.br,ozl=ozEt(x);
     const dk=hiz?` · ~${Math.max(1,Math.round(o.d/hiz*60))} dk`:'';
-    return`<div class="row"><div class="ok">${ok(r)}<b>${mesafe(o.d)}</b><small>${o.rel!=null?yonYazi(o.rel):''}${dk}</small></div>
-    <div class="body"><div class="nm">${esc(x[1])}</div><div class="meta"><span class="br" style="background:${b[1]}">${b[0]}</span><span>${esc([x[5],x[6]].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(', '))}</span>${ozl?`<span class="tag">${ozl}</span>`:''}${ucret(x)}${googleProfil(x)}</div></div>
+    return`<div class="row ${x[8]===1?'atlas-row-charge':'atlas-row-fuel'}"><div class="ok">${ok(r)}<b>${mesafe(o.d)}</b><small>${o.rel!=null?yonYazi(o.rel):''}${dk}</small></div>
+    <div class="body"><div class="nm">${esc(x[1])}</div><div class="meta"><span class="atlas-category-label">${x[8]===1?'Şarj':'Akaryakıt'}</span><span class="br" style="background:${b[1]}">${b[0]}</span><span>${esc([x[5],x[6]].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(', '))}</span>${ozl?`<span class="tag">${ozl}</span>`:''}${ucret(x)}${googleProfil(x)}</div></div>
     <a class="git" href="${gitLink(x)}" target="_blank" rel="noopener">Yol tarifi</a></div>`}).join('')+'</div>';
   if(l.length>S.adet)h+=`<button class="daha" id="dahaBtn">Daha fazla göster (${l.length-S.adet})</button>`;
   $('liste').innerHTML=h;const db=$('dahaBtn');if(db)db.onclick=()=>{S.adet+=40;ciz()};
@@ -482,8 +482,8 @@ function rotaCiz(){
     if(say>=S.adet)break;say++;
     h+=uyar(onceki,o.d);onceki=o.d;
     const x=o.x,b=BR[x[0]],ozl=ozEt(x);
-    h+=`<div class="row"><div class="ok"><b>${mesafe(o.d)}</b><small>~${sureYaz(o.d/hiz*60)}</small></div>
-    <div class="body"><div class="nm">${esc(x[1])}</div><div class="meta"><span class="br" style="background:${b[1]}">${b[0]}</span><span>yolun ${o.side}, ${mesafe(o.off)}</span>${ozl?`<span class="tag">${ozl}</span>`:''}${ucret(x)}${googleProfil(x)}</div></div>
+    h+=`<div class="row ${x[8]===1?'atlas-row-charge':'atlas-row-fuel'}"><div class="ok"><b>${mesafe(o.d)}</b><small>~${sureYaz(o.d/hiz*60)}</small></div>
+    <div class="body"><div class="nm">${esc(x[1])}</div><div class="meta"><span class="atlas-category-label">${x[8]===1?'Şarj':'Akaryakıt'}</span><span class="br" style="background:${b[1]}">${b[0]}</span><span>yolun ${o.side}, ${mesafe(o.off)}</span>${ozl?`<span class="tag">${ozl}</span>`:''}${ucret(x)}${googleProfil(x)}</div></div>
     <a class="git" href="${gitLink(x)}" target="_blank" rel="noopener">Yol tarifi</a></div>`;
   }
   if(say>=ileri.length)h+=uyar(onceki,kal);
@@ -546,8 +546,8 @@ function kesfetCiz(gps){
   if(!l.length){$('liste').innerHTML='<div class="liste"><p class="bos">Bu aramada istasyon yok.</p><div class="btns" style="padding:0 16px 16px"><button class="ana" id="bosTemizle">✕ Filtreleri temizle</button></div></div>';$('bosTemizle').onclick=temizle;return}
   let h='<div class="liste">'+l.slice(0,S.adet).map(o=>{
     const x=o.x,b=BR[x[0]],ozl=ozEt(x);
-    return`<div class="row">${o.d!=null?`<div class="ok"><b>${mesafe(o.d)}</b></div>`:''}
-    <div class="body"><div class="nm">${esc(x[1])}</div><div class="meta"><span class="br" style="background:${b[1]}">${b[0]}</span><span>${esc([x[5],x[6]].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(', '))}</span>${ozl?`<span class="tag">${ozl}</span>`:''}${ucret(x)}${googleProfil(x)}</div></div>
+    return`<div class="row ${x[8]===1?'atlas-row-charge':'atlas-row-fuel'}">${o.d!=null?`<div class="ok"><b>${mesafe(o.d)}</b></div>`:''}
+    <div class="body"><div class="nm">${esc(x[1])}</div><div class="meta"><span class="atlas-category-label">${x[8]===1?'Şarj':'Akaryakıt'}</span><span class="br" style="background:${b[1]}">${b[0]}</span><span>${esc([x[5],x[6]].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(', '))}</span>${ozl?`<span class="tag">${ozl}</span>`:''}${ucret(x)}${googleProfil(x)}</div></div>
     <a class="git" href="${gitLink(x)}" target="_blank" rel="noopener">Yol tarifi</a></div>`}).join('')+'</div>';
   if(l.length>S.adet)h+=`<button class="daha" id="dahaBtn">Daha fazla göster (${(l.length-S.adet).toLocaleString('tr')})</button>`;
   $('liste').innerHTML=h;const db=$('dahaBtn');if(db)db.onclick=()=>{S.adet+=60;ciz()};
