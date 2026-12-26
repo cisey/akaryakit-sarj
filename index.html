@@ -106,6 +106,7 @@ html:not([data-tema="light"]) #map .leaflet-tile-pane{filter:grayscale(85%) inve
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 <link rel="stylesheet" href="./atlas-family.css">
+<script src="./atlas-layout.js"></script>
 </head><body><div class="kap">
 <div class="ust"><div class="ust-sol"><button class="pill nav-menu-btn" id="openNavBtn" type="button" aria-label="İl ve ilçe menüsü" aria-controls="navDrawer" aria-expanded="false" title="Menü ve İl/İlçe Sayfaları">☰</button><h1 style="margin:0">⛽ Yakıt ve Şarj Atlası</h1></div><button class="pill" id="temaBtn" aria-label="Açık temaya geç">☀️</button></div>
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><a class="pill" href="https://cisey.github.io/" style="text-decoration:none">← Ana sayfa</a><a class="pill" href="./istasyonlar.html" style="text-decoration:none">İstasyon Kartları</a><a class="pill" href="./rehberler/" style="text-decoration:none">📚 İl / İlçe Sayfaları</a><button class="pill on" id="kurBtn" style="display:none">📲 Ana ekrana ekle</button></div>
@@ -571,6 +572,7 @@ $('kesfetAcBtn').onclick=()=>{$('baslaKart').style.display='none';$('sonuc').sty
 
 // Harita
 let map=null,kat=null,pin=null;
+window.addEventListener('atlas-layout-change',()=>requestAnimationFrame(()=>{if(map&&$('harita').style.display!=='none')map.invalidateSize({pan:false})}));
 const TR_SINIR=[[35.95,25.85],[42.1,44.75]];
 function kadrajUygula(sinir,maxZ){
   if(!map)return;
