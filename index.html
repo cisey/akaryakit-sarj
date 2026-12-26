@@ -3,6 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Yakıt ve Şarj Atlası</title>
+<link rel="canonical" href="https://cisey.github.io/akaryakit-sarj/">
 <meta name="description" content="Türkiye'deki 16.997 akaryakıt ve elektrikli araç şarj istasyonunu (8.461 akaryakıt, 8.536 şarj noktası) canlı konum, gidiş yönü ve güzergâha göre listeleyen çevrimdışı destekli web uygulaması.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0b0f17">
@@ -110,10 +111,10 @@ html:not([data-tema="light"]) #map .leaflet-tile-pane{filter:grayscale(85%) inve
 </head><body><div class="kap">
 <div class="ust"><div class="ust-sol"><button class="pill nav-menu-btn" id="openNavBtn" type="button" aria-label="İl ve ilçe menüsü" aria-controls="navDrawer" aria-expanded="false" title="Menü ve İl/İlçe Sayfaları">☰</button><h1 style="margin:0">⛽ Yakıt ve Şarj Atlası</h1></div><button class="pill" id="temaBtn" aria-label="Açık temaya geç">☀️</button></div>
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><a class="pill" href="https://cisey.github.io/" style="text-decoration:none">← Ana sayfa</a><a class="pill" href="./istasyonlar.html" style="text-decoration:none">İstasyon Kartları</a><a class="pill" href="./rehberler/" style="text-decoration:none">📚 İl / İlçe Sayfaları</a><button class="pill on" id="kurBtn" style="display:none">📲 Ana ekrana ekle</button></div>
-<div class="durum" id="durum">Konumun aranıyor…</div>
+<div class="durum" id="durum" role="status">Konumun aranıyor…</div>
 
 <div class="kart" id="baslaKart">
-  <p>Yolda giderken konumun canlı takip edilir; istasyonlar mesafeye göre sıralanır, gittiğin yönün <b>önünde</b> kalanlar ayrıca görülebilir. Konum bilgisi sadece tarayıcında kalır.</p>
+  <p>Yolda giderken konumun canlı takip edilir; istasyonlar mesafeye göre sıralanır, gittiğin yönün <b>önünde</b> kalanlar ayrıca görülebilir. Yakın ve Önümde hesapları cihazında yapılır. Güzergâh ve harita gibi dış hizmetler için <a href="hakkinda.html#gizlilik">gizlilik açıklamasına</a> bak.</p>
   <div class="btns">
     <button class="ana" id="konumBtn">📍 Canlı Konumumu Kullan</button>
     <button class="ikinci" id="haritaSecBtn">🗺️ Haritadan Nokta Seç</button>
@@ -135,10 +136,12 @@ html:not([data-tema="light"]) #map .leaflet-tile-pane{filter:grayscale(85%) inve
     <div class="yon" id="kBilgi" style="margin:8px 0 0"></div>
   </div>
   <div class="kart" id="rotaPanel" style="display:none">
-    <div class="btns" style="margin-bottom:8px"><input class="inp" id="rNe" placeholder="Nereden (boş = konumum)"><input class="inp" id="rNr" placeholder="Nereye (şehir veya ilçe)"></div>
+    <div class="btns" style="margin-bottom:8px"><input class="inp" id="rNe" aria-label="Başlangıç yeri" placeholder="Nereden (şehir veya ilçe)"><input class="inp" id="rNr" aria-label="Varış yeri" placeholder="Nereye (şehir veya ilçe)"></div>
+    <label class="atlas-route-consent"><input type="checkbox" id="rKonum"> Başlangıç için seçili konumumu kullan (GPS/harita)</label>
+    <p class="durum" id="rotaGizlilik">Güzergâhı Bul’a dokununca yazdığın yer adları Nominatim’e, başlangıç ve varış koordinatları OSRM’ye gönderilir. Konum kutusunu seçersen GPS veya haritada seçtiğin nokta başlangıç olarak gönderilir; yoksa başlangıç yerini elle yaz. <a href="hakkinda.html#gizlilik">Ayrıntılar</a></p>
     <div class="btns"><button class="ana" id="rotaBtn">🛣️ Güzergâhı Bul</button></div>
     <div class="chips" id="koridorChips" style="margin:10px 0 0"><button data-k="1">yolun ±1 km'si</button><button data-k="2" class="on">±2 km</button><button data-k="3">±3 km</button></div>
-    <div class="yon" id="rotaBilgi" style="margin:8px 0 0"></div>
+    <div class="yon" id="rotaBilgi" role="status" style="margin:8px 0 0"></div>
   </div>
   <div class="yon" id="yonBilgi"></div>
   <button class="pill" id="filtreBtn" style="margin-bottom:10px">⚙️ Filtreler</button>
@@ -156,6 +159,7 @@ html:not([data-tema="light"]) #map .leaflet-tile-pane{filter:grayscale(85%) inve
   </div>
   <div class="seg"><button id="btnListe" class="on">📋 Liste</button><button id="btnHarita">🗺️ Harita</button></div>
   <div id="sarjNot" class="durum" style="display:none;margin:0 2px 10px;font-size:12.5px">ℹ️ AC/DC ve kW bilgileri operatör ve konum eşleştirmesiyle derlenmiştir, tahmini olabilir. Yola çıkmadan operatörün uygulamasından teyit et.</div>
+  <div class="durum" id="konumNot" style="margin:0 2px 10px;font-size:12.5px">Konumu çelişkili kayıtlar Keşfet’te işaretlenir, yakın ve güzergâh önerilerine alınmaz. Diğer konumlar da saha teyidi sayılmaz.</div>
   <div id="liste"></div>
   <div id="harita"><div id="map"></div></div>
 </div>
@@ -198,12 +202,16 @@ html:not([data-tema="light"]) #map .leaflet-tile-pane{filter:grayscale(85%) inve
   </nav>
 </div>
 <script src="./istasyon-google.js"></script>
+<script src="./istasyon-konum.js"></script>
+<script src="./istasyon-veri-ozeti.js"></script>
+<script src="./istasyon-veri.js"></script>
 <script>
 const BR=[["Opet", "#2563eb"], ["Petrol Ofisi", "#dc2626"], ["Shell", "#eab308"], ["Total", "#f43f5e"], ["Aytemiz", "#16a34a"], ["Alpet", "#0891b2"], ["Sunpet", "#f97316"], ["M Oil", "#8b5cf6"], ["TPPD", "#64748b"], ["Kadoil", "#14b8a6"]];
 let D=[];
 const KOD={OP:0,PO:1,SH:2,TO:3,AY:4,AL:5,SU:6,MO:7,TP:8,KA:9},FB={lpg:1,sarj:2,market:4,yikama:8,ac:32,dc:16},FN=10;
 const opIdx=new Map();
 const YUK={yakit:null,sarj:null},HAZIR={yakit:false,sarj:false};
+let veriSureci=0,veriHata=false;
 const $=id=>document.getElementById(id);
 const fold=s=>String(s||'').replace(/İ/g,'i').replace(/I/g,'i').toLowerCase().replace(/ı/g,'i').replace(/ç/g,'c').replace(/ğ/g,'g').replace(/ö/g,'o').replace(/ş/g,'s').replace(/ü/g,'u').replace(/[^a-z0-9]+/g,' ').trim();
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -232,7 +240,18 @@ function kayitIsle(j){
 function parcaYukle(tur){
   if(YUK[tur])return YUK[tur];
   const dosya=tur==='sarj'?'istasyonlar_sarj.json':'istasyonlar_yakit.json';
-  return YUK[tur]=fetch(dosya,{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(dosya);return r.json()}).then(j=>{kayitIsle(j);HAZIR[tur]=true;return true}).catch(e=>{YUK[tur]=null;throw e});
+  return YUK[tur]=fetch(dosya,{cache:'no-cache'}).then(async r=>{
+    if(!await globalThis.istasyonYanitiGecerli?.(r,tur))throw new Error(dosya);
+    const kopya=r.clone(),j=await r.json();
+    // İlk sayfa henüz Service Worker denetiminde değilse de seçilen veri saklanır.
+    if('caches' in globalThis&&location.protocol!=='file:'){
+      // SW denetimindeyken veri önbelleğini yalnız SW günceller (eski fallback yeni veriyi ezmesin).
+      if(!navigator.serviceWorker?.controller){
+        await caches.open('akaryakit-sarj-data-v1').then(async c=>{const u=new URL(dosya,location.href).href;if(!await globalThis.istasyonYanitiGecerli(await c.match(u),tur))await c.put(u,kopya)}).catch(()=>{});
+      }
+    }
+    kayitIsle(j);HAZIR[tur]=true;return true;
+  }).catch(e=>{YUK[tur]=null;throw e});
 }
 function gerekliVeriYukle(tur){
   const p=[];
@@ -246,19 +265,20 @@ function bearing(a,b,c,d){const y=Math.sin(rad(d-b))*Math.cos(rad(c)),x=Math.cos
 const fark=(a,b)=>{let d=((a-b+540)%360)-180;return d};
 const mesafe=d=>d<1?Math.round(d*1000)+' m':d.toFixed(1).replace('.',',')+' km';
 const S={konum:null,yon:null,hiz:null,mod:'yakin',cap:15,markalar:new Set(),oz:0,tur:'yakit',ag:-1,adet:30,gorunum:'liste',izle:null,secimModu:false,onceki:null,son:0};
-try{const k=JSON.parse(localStorage.getItem('akaryakit')||'{}');if(k.markalar)S.markalar=new Set(k.markalar);if(k.cap)S.cap=k.cap;if(k.oz)S.oz=k.oz;if(k.tur)S.tur=k.tur;if(k.agAd)S.agAd=k.agAd}catch(e){}
+try{const k=JSON.parse(localStorage.getItem('akaryakit')||'{}');if(k.markalar)S.markalar=new Set(k.markalar);if(k.cap)S.cap=k.cap;if(k.oz)S.oz=k.oz;if(['yakit','sarj','hepsi'].includes(k.tur))S.tur=k.tur;if(k.agAd)S.agAd=k.agAd}catch(e){}
 const akaryakitMarkasiAktif=()=>S.tur!=='sarj'&&S.markalar.size>0;
 function suz(x){
   const ev=x[8]===1;
   if(S.tur==='yakit'&&ev)return false;
   if(S.tur==='sarj'&&!ev)return false;
-  if(S.ag>=0){if(x[0]!==S.ag)return false}
-  else if(akaryakitMarkasiAktif()&&(ev||!S.markalar.has(x[0])))return false;
+  if(ev&&S.ag>=0&&x[0]!==S.ag)return false;
+  if(!ev&&akaryakitMarkasiAktif()&&!S.markalar.has(x[0]))return false;
   return !S.oz||(x[4]&S.oz)===S.oz;
 }
 function ozEt(x){return [x[4]&1?'LPG':'',x[4]&2?'⚡':'',x[10]?x[10]+' kW':'',x[4]&16?'DC':'',x[4]&32?'AC':'',x[4]&4?'🛒':'',x[4]&8?'🚿':''].filter(Boolean).join(' ')}
 const ucret=x=>x[9]?` <a href="${esc(x[9])}" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700;text-decoration:none">ücret ↗</a>`:'';
-function kaydet(){try{localStorage.setItem('akaryakit',JSON.stringify({markalar:[...S.markalar],cap:S.cap,oz:S.oz,tur:S.tur,agAd:S.ag>=0?BR[S.ag][0]:''}))}catch(e){}}
+function veriHazir(){return (S.tur==='yakit'||HAZIR.sarj)&&(S.tur==='sarj'||HAZIR.yakit)}
+function kaydet(){if(!veriHazir())return;try{localStorage.setItem('akaryakit',JSON.stringify({markalar:[...S.markalar],cap:S.cap,oz:S.oz,tur:S.tur,agAd:S.ag>=0?BR[S.ag][0]:''}))}catch(e){}}
 
 // Tema
 function temaUygula(){
@@ -273,15 +293,18 @@ $('temaBtn').onclick=()=>{const d=document.documentElement;d.dataset.tema=(d.dat
 
 // Marka çipleri
 function turVerisiIleYenile(){
-  const eksik=(S.tur!=='yakit'&&!HAZIR.sarj)||(S.tur!=='sarj'&&!HAZIR.yakit);
-  if(eksik)$('durum').textContent=(S.tur==='yakit'?'⛽ Akaryakıt':'⚡ Şarj')+' istasyonları yükleniyor…';
-  return gerekliVeriYukle(S.tur).then(()=>{
-    kesfetHazirla();
-    if(S.mod==='rota')rotaHesapla();
-    ciz();
-  }).catch(()=>{$('durum').textContent='İstasyon verisi yüklenemedi. İnternet bağlantısını kontrol et.'});
+  const nesil=++veriSureci,tur=S.tur;
+  veriHata=false;
+  ciz();
+  return gerekliVeriYukle(tur).then(()=>{
+    if(nesil!==veriSureci)return false;
+    kesfetHazirla();kaydet();ciz();return true;
+  }).catch(()=>{
+    if(nesil!==veriSureci)return false;
+    veriHata=true;$('baslaKart').style.display='none';$('sonuc').style.display='';ciz();return false;
+  });
 }
-function temizle(){$('kAra').value='';$('kIl').value='';ilceDoldur();S.markalar.clear();S.oz=0;S.cap=15;S.tur='yakit';S.ag=-1;$('agSel').value='-1';S.adet=30;kaydet();turVerisiIleYenile()}
+function temizle(){S.agAd='';$('kAra').value='';$('kIl').value='';ilceDoldur();S.markalar.clear();S.oz=0;S.cap=15;S.tur='yakit';S.ag=-1;$('agSel').value='-1';S.adet=30;kaydet();turVerisiIleYenile()}
 $('temizleBtn').onclick=temizle;
 $('filtreBtn').onclick=()=>{const k=$('filtreKutu');k.style.display=k.style.display==='none'?'':'none'};
 function chipYaz(){
@@ -294,10 +317,10 @@ function chipYaz(){
   document.querySelectorAll('#ozChips button').forEach(b=>{const o=+b.dataset.o;b.classList.toggle('on',!!(S.oz&o));b.style.display=(S.tur==='yakit'&&o>=16)||(S.tur==='sarj'&&(o===1||o===4||o===8))?'none':''});
   document.querySelectorAll('#capChips button').forEach(b=>b.classList.toggle('on',+b.dataset.c===S.cap));
 }
-$('turChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.tur=b.dataset.t;if(S.tur==='yakit'){S.ag=-1;$('agSel').value='-1';S.oz&=~(16|32)}if(S.tur==='sarj')S.oz&=~(1|4|8);S.adet=30;kaydet();chipYaz();turVerisiIleYenile()};
-$('agSel').onchange=()=>{S.ag=+$('agSel').value;S.adet=30;kaydet();chipYaz();if(S.mod==='rota')rotaHesapla();ciz()};
-$('markaChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.b;if(i<0)S.markalar.clear();else S.markalar.has(i)?S.markalar.delete(i):S.markalar.add(i);S.adet=30;kaydet();chipYaz();if(S.mod==='rota')rotaHesapla();ciz()};
-$('ozChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.oz^=+b.dataset.o;S.adet=30;kaydet();chipYaz();if(S.mod==='rota')rotaHesapla();ciz()};
+$('turChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.tur=b.dataset.t;if(S.tur==='yakit'){S.ag=-1;S.agAd='';$('agSel').value='-1';S.oz&=~(16|32)}if(S.tur==='sarj')S.oz&=~(1|4|8);S.adet=30;kaydet();chipYaz();turVerisiIleYenile()};
+$('agSel').onchange=()=>{S.ag=+$('agSel').value;S.agAd='';S.adet=30;kaydet();chipYaz();ciz()};
+$('markaChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.b;if(i<0)S.markalar.clear();else S.markalar.has(i)?S.markalar.delete(i):S.markalar.add(i);S.adet=30;kaydet();chipYaz();ciz()};
+$('ozChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.oz^=+b.dataset.o;S.adet=30;kaydet();chipYaz();ciz()};
 $('capChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.cap=+b.dataset.c;S.adet=30;kaydet();chipYaz();ciz()};
 $('modSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.mod=b.dataset.m;document.querySelectorAll('#modSeg button').forEach(x=>x.classList.toggle('on',x===b));S.adet=30;ciz()};
 $('btnListe').onclick=()=>{S.gorunum='liste';$('btnListe').classList.add('on');$('btnHarita').classList.remove('on');ciz()};
@@ -312,7 +335,7 @@ function konumGeldi(pos){
   const gpsYon=(c.heading!=null&&!isNaN(c.heading)&&(c.speed||0)>1.5)?c.heading:null;
   S.yon=gpsYon!=null?gpsYon:(S.hesapYon!=null?S.hesapYon:null);
   S.hiz=c.speed!=null&&!isNaN(c.speed)?c.speed*3.6:null;
-  S.konum=yeni;S.secimModu=false;
+  S.konum=yeni;S.konumKaynak='gps';S.secimModu=false;
   $('baslaKart').style.display='none';$('sonuc').style.display='';
   const t=Date.now();if(t-S.son>1500||!S.ilk){S.son=t;S.ilk=1;ciz(true)}
 }
@@ -339,7 +362,7 @@ function hesapla(){
   const k=S.konum;if(!k)return[];
   const dLat=S.cap/111,dLon=S.cap/(111*Math.cos(rad(k.lat))),sonuc=[];
   for(const x of D){
-    if(!suz(x))continue;
+    if(!suz(x)||konumSupheli(x))continue;
     if(S.cap<9999&&(Math.abs(x[2]-k.lat)>dLat||Math.abs(x[3]-k.lon)>dLon))continue;
     const d=km(k.lat,k.lon,x[2],x[3]);if(d>S.cap)continue;
     const br=bearing(k.lat,k.lon,x[2],x[3]);
@@ -351,17 +374,34 @@ function hesapla(){
 }
 function yonYazi(r){if(r==null)return'';const a=Math.abs(r);return a<=50?'önünde':a>=130?'arkanda':(r>0?'sağında':'solunda')}
 function ok(r){return`<svg viewBox="0 0 24 24" style="transform:rotate(${r}deg)"><path d="M12 2 L19 21 L12 17 L5 21 Z" fill="var(--accent)"/></svg>`}
-const googleProfil=x=>globalThis.istasyonGoogleProfili?.(BR[x[0]][0],x[2],x[3])||"";
+const konumSupheli=x=>globalThis.istasyonKonumuIncele?.(x[2],x[3])!==false;
+const konumUyari='<span class="atlas-konum-uyari">Konum incelemede</span>';
+const googleProfil=x=>konumSupheli(x)?'':globalThis.istasyonGoogleProfili?.(BR[x[0]][0],x[2],x[3])||"";
 const gitLink=x=>`https://www.google.com/maps/dir/?api=1&destination=${x[2]},${x[3]}&travelmode=driving`;
+const gitHtml=(x,sinif='git')=>konumSupheli(x)?konumUyari:`<a class="${sinif}" href="${gitLink(x)}" target="_blank" rel="noopener noreferrer">Yol tarifi</a>`;
+function haritaGosterilen(toplam,gosterilen){
+  return ` · Haritada ${gosterilen.toLocaleString('tr')}/${toplam.toLocaleString('tr')}${gosterilen<toplam?' (incelemedeki konumlar hariç)':''}`;
+}
 
 function ciz(gps){
   chipYaz();
   $('rotaPanel').style.display=S.mod==='rota'?'':'none';$('kesfetPanel').style.display=S.mod==='kesfet'?'':'none';$('capChips').style.display=(S.mod==='rota'||S.mod==='kesfet')?'none':'';
+  if(!veriHazir()){
+    $('harita').style.display='none';$('liste').style.display='';$('yonBilgi').textContent='';$('kBilgi').textContent='';$('rotaBilgi').textContent='';
+    $('durum').textContent=veriHata?'İstasyon verisi yüklenemedi. İnternet bağlantısını kontrol et.':'İstasyon listesi yükleniyor…';
+    $('liste').innerHTML=veriHata?'<div class="liste"><p class="bos">Seçilen türün verisi hazır değil; yanlış türde istasyon gösterilmiyor.</p><button class="daha" id="veriTekrar">Yeniden dene</button></div>':'<p class="bos">İstasyonlar yükleniyor…</p>';
+    if($('veriTekrar'))$('veriTekrar').onclick=turVerisiIleYenile;
+    return;
+  }
+  if(S.gorunum==='harita'&&typeof L==='undefined'){
+    S.gorunum='liste';$('btnListe').classList.add('on');$('btnHarita').classList.remove('on');
+    $('konumNot').textContent='Harita yüklenemedi; listeyi kullanabilirsin. Konum incelemesindeki kayıtlar önerilere alınmaz.';
+  }else $('konumNot').textContent='Konumu çelişkili kayıtlar Keşfet’te işaretlenir, yakın ve güzergâh önerilerine alınmaz. Diğer konumlar da saha teyidi sayılmaz.';
   if(S.mod==='rota'){rotaCiz();return}
   if(S.mod==='kesfet'){kesfetCiz(gps);return}
   if(!S.konum){
     $('yonBilgi').textContent='';
-    if(S.gorunum==='harita'){
+    if(S.gorunum==='harita'&&typeof L!=='undefined'){
       $('durum').textContent='🗺️ Haritada bir noktaya dokun.';
       $('liste').style.display='none';$('harita').style.display='block';haritaCiz([]);
     }else if(S.izle!=null){
@@ -382,7 +422,7 @@ function ciz(gps){
     ?(yonVar?`🧭 Gittiğin yönün önündeki istasyonlar (yön: ${Math.round(S.yon)}°${S.hiz!=null?' · '+Math.round(S.hiz)+' km/s':''})`:'🧭 Yön henüz bilinmiyor — biraz ilerleyince (≈30 m) otomatik algılanır; şimdilik hepsi gösteriliyor.')
     :(yonVar?`Oklar, gittiğin yöne göre istasyonun nerede kaldığını gösterir (↑ = tam önün).`:'Ok: istasyonun kuzeye göre yönü. Hareket edince gittiğin yöne göre döner.');
   $('durum').textContent=`📍 ${S.konum.lat.toFixed(4)}, ${S.konum.lon.toFixed(4)} · ${l.length} istasyon`;
-  if(S.gorunum==='harita'){$('liste').style.display='none';$('harita').style.display='block';haritaCiz(l.slice(0,150));return}
+  if(S.gorunum==='harita'&&typeof L!=='undefined'){$('liste').style.display='none';$('harita').style.display='block';$('durum').textContent+=haritaGosterilen(l.length,l.length);haritaCiz(l);return}
   $('harita').style.display='none';$('liste').style.display='';
   if(!l.length){$('liste').innerHTML='<div class="liste"><p class="bos">Bu filtrede istasyon yok.</p><div class="btns" style="padding:0 16px 16px"><button class="ana" id="bosTemizle">✕ Filtreleri temizle</button></div></div>';$('bosTemizle').onclick=temizle;return}
   const hiz=S.hiz>10?S.hiz:null;
@@ -391,93 +431,120 @@ function ciz(gps){
     const dk=hiz?` · ~${Math.max(1,Math.round(o.d/hiz*60))} dk`:'';
     return`<div class="row ${x[8]===1?'atlas-row-charge':'atlas-row-fuel'}"><div class="ok">${ok(r)}<b>${mesafe(o.d)}</b><small>${o.rel!=null?yonYazi(o.rel):''}${dk}</small></div>
     <div class="body"><div class="nm">${esc(x[1])}</div><div class="meta"><span class="atlas-category-label">${x[8]===1?'Şarj':'Akaryakıt'}</span><span class="br" style="background:${b[1]}">${b[0]}</span><span>${esc([x[5],x[6]].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(', '))}</span>${ozl?`<span class="tag">${ozl}</span>`:''}${ucret(x)}${googleProfil(x)}</div></div>
-    <a class="git" href="${gitLink(x)}" target="_blank" rel="noopener">Yol tarifi</a></div>`}).join('')+'</div>';
+    ${gitHtml(x)}</div>`}).join('')+'</div>';
   if(l.length>S.adet)h+=`<button class="daha" id="dahaBtn">Daha fazla göster (${l.length-S.adet})</button>`;
   $('liste').innerHTML=h;const db=$('dahaBtn');if(db)db.onclick=()=>{S.adet+=40;ciz()};
 }
 
 
 // ---- Güzergâh (yol üstü radar) ----
-const R={pts:null,cum:null,toplam:0,sure:0,ad:'',koridor:2,liste:[]};
+const R={pts:null,cum:null,toplam:0,sure:0,ad:'',koridor:2,liste:[],imza:'',istek:0,bilgi:''};
 const GAP=60;
+const gecerliNokta=p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&Math.abs(p.lat)<=90&&Math.abs(p.lon)<=180;
 async function geokod(q){
-  const j=await (await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=tr&accept-language=tr&q='+encodeURIComponent(q))).json();
-  if(!j.length)throw new Error('"'+q+'" bulunamadı.');
-  return {lat:+j[0].lat,lon:+j[0].lon,ad:(j[0].name||j[0].display_name.split(',')[0])};
+  const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=tr&accept-language=tr&q='+encodeURIComponent(q));
+  if(!r.ok)throw new Error('Yer arama hizmeti yanıt vermedi.');
+  const j=await r.json();
+  if(!Array.isArray(j)||!j.length)throw new Error('"'+q+'" bulunamadı.');
+  const p={lat:Number(j[0].lat),lon:Number(j[0].lon),ad:String(j[0].name||j[0].display_name||q).split(',')[0]};
+  if(!gecerliNokta(p))throw new Error('Yer arama koordinatı geçersiz.');
+  return p;
+}
+function rotaSifirla(bilgi=''){
+  ++R.istek;R.pts=null;R.cum=null;R.toplam=0;R.sure=0;R.ad='';R.liste=[];R.imza='';R.bilgi=bilgi;
 }
 async function rotaBul(){
-  const bilgi=$('rotaBilgi');
+  rotaSifirla('Güzergâh aranıyor…');
+  const istek=R.istek,aktuel=()=>istek===R.istek;
+  ciz();
   try{
-    const nr=$('rNr').value.trim(),ne=$('rNe').value.trim();
+    const nr=$('rNr').value.trim(),ne=$('rNe').value.trim(),konumuKullan=$('rKonum').checked;
     if(!nr)throw new Error('Nereye gideceğini yaz.');
-    bilgi.textContent='Güzergâh aranıyor…';
+    if(!ne&&!konumuKullan)throw new Error('Başlangıç yerini yaz veya mevcut konumu kullanmayı seç.');
     let bas;
-    if(ne)bas=await geokod(ne);
+    if(ne&&!konumuKullan)bas=await geokod(ne);
     else{
-      if(!S.konum)await new Promise((res,rej)=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>{konumGeldi(p);res()},()=>rej(new Error('Konum alınamadı. "Nereden" alanına bir yer yaz.')),{timeout:15000}):rej(new Error('Konum desteklenmiyor.')));
+      if(!S.konum)await new Promise((res,rej)=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>{if(aktuel())konumGeldi(p);res()},()=>rej(new Error('Konum alınamadı. Başlangıç yerini elle yaz.')),{timeout:15000}):rej(new Error('Konum desteklenmiyor.')));
+      if(!aktuel())return;
       bas={lat:S.konum.lat,lon:S.konum.lon,ad:'Konumun'};
     }
+    if(!aktuel())return;
     const bit=await geokod(nr);
-    const j=await (await fetch(`https://router.project-osrm.org/route/v1/driving/${bas.lon},${bas.lat};${bit.lon},${bit.lat}?overview=full&geometries=geojson`)).json();
-    if(j.code!=='Ok')throw new Error('Bu iki nokta arasında yol bulunamadı.');
-    const rt=j.routes[0];
-    R.pts=rt.geometry.coordinates.map(c=>[c[1],c[0]]);
-    R.cum=[0];for(let i=1;i<R.pts.length;i++)R.cum.push(R.cum[i-1]+km(R.pts[i-1][0],R.pts[i-1][1],R.pts[i][0],R.pts[i][1]));
-    R.toplam=R.cum[R.cum.length-1];R.sure=rt.duration/60;R.ad=bas.ad+' → '+bit.ad;
-    S.adet=40;rotaHesapla();bilgi.textContent='';
-    if(S.izle==null&&!ne)konumIste();
+    if(!aktuel())return;
+    if(!gecerliNokta(bas))throw new Error('Başlangıç koordinatı geçersiz.');
+    const res=await fetch(`https://router.project-osrm.org/route/v1/driving/${bas.lon},${bas.lat};${bit.lon},${bit.lat}?overview=full&geometries=geojson`);
+    if(!res.ok)throw new Error('Güzergâh hizmeti yanıt vermedi.');
+    const j=await res.json();
+    if(!aktuel())return;
+    const rt=j?.routes?.[0],coords=rt?.geometry?.coordinates;
+    if(j.code!=='Ok'||!Array.isArray(coords)||coords.length<2||!Number.isFinite(rt.duration)||rt.duration<=0||
+      coords.some(x=>!Array.isArray(x)||!gecerliNokta({lat:x[1],lon:x[0]})))throw new Error('Bu iki nokta arasında geçerli yol bulunamadı.');
+    const pts=coords.map(c=>[c[1],c[0]]),cum=[0];
+    for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+km(...pts[i-1],...pts[i]));
+    if(!Number.isFinite(cum.at(-1))||cum.at(-1)<=0)throw new Error('Güzergâh uzunluğu geçersiz.');
+    R.pts=pts;R.cum=cum;R.toplam=cum.at(-1);R.sure=rt.duration/60;R.ad=bas.ad+' → '+bit.ad;R.bilgi='';
+    S.adet=40;
+    if(S.izle==null&&konumuKullan&&S.konumKaynak==='gps'&&S.mod==='rota')konumIste();
     ciz();
-  }catch(e){bilgi.textContent='⚠️ '+(e.message||'Güzergâh bulunamadı.')}
+  }catch(e){if(aktuel()){R.bilgi='⚠️ '+(e.message||'Güzergâh bulunamadı.');ciz()}}
+}
+// Noktayı en yakın çizgi parçasına izdüşür: istasyon ve GPS aynı geometriyi kullanır.
+// Kesişimde eşdeğer parçalardan ilerideki konum otomatik seçilmez; ilk aday muhafazakârdır.
+function rotaIzdusum(la,lo,kor){
+  const P=R.pts,kx=111.32*Math.cos(rad(la)),ky=110.57,dl=kor/110.57;
+  let best=Infinity,bi=0,bt=0,bc=0;
+  for(let i=0;i<P.length-1;i++){
+    const A=P[i],B=P[i+1];
+    if(la<Math.min(A[0],B[0])-dl||la>Math.max(A[0],B[0])+dl)continue;
+    const ax=(A[1]-lo)*kx,ay=(A[0]-la)*ky,bx=(B[1]-lo)*kx,by=(B[0]-la)*ky;
+    const dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy;
+    if(!L2)continue;
+    const t=Math.max(0,Math.min(1,-(ax*dx+ay*dy)/L2)),d=Math.hypot(ax+t*dx,ay+t*dy);
+    if(d<best-1e-9){best=d;bi=i;bt=t;bc=dx*(-ay)-dy*(-ax)}
+  }
+  if(best>kor)return null;
+  return {along:R.cum[bi]+bt*(R.cum[bi+1]-R.cum[bi]),off:best,side:bc>0?'solda':'sağda'};
 }
 function rotaHesapla(){
-  R.liste=[];if(!R.pts)return;
-  const P=R.pts,n=P.length,kor=R.koridor,dl=kor/111;
+  if(!R.pts){R.liste=[];R.imza='';return}
+  const imza=JSON.stringify([D.length,S.tur,S.ag,[...S.markalar].sort(),S.oz,R.koridor]);
+  if(R.imza===imza)return;
+  R.imza=imza;R.liste=[];
+  const kor=R.koridor,dl=kor/110.57;
   let a0=90,a1=-90,o0=180,o1=-180;
-  for(const p of P){if(p[0]<a0)a0=p[0];if(p[0]>a1)a1=p[0];if(p[1]<o0)o0=p[1];if(p[1]>o1)o1=p[1]}
-  const mo=kor/(111*Math.cos(rad((a0+a1)/2)))+0.01;
+  for(const p of R.pts){if(p[0]<a0)a0=p[0];if(p[0]>a1)a1=p[0];if(p[1]<o0)o0=p[1];if(p[1]>o1)o1=p[1]}
+  const mo=kor/(111*Math.cos(rad(Math.max(Math.abs(a0),Math.abs(a1)))))+0.01;
   for(const x of D){
-    if(!suz(x))continue;
+    if(!suz(x)||konumSupheli(x))continue;
     const la=x[2],lo=x[3];
     if(la<a0-dl||la>a1+dl||lo<o0-mo||lo>o1+mo)continue;
-    const kx=111.32*Math.cos(rad(la)),ky=110.57;
-    let best=1e9,bi=0,bt=0,bc=0;
-    for(let i=0;i<n-1;i++){
-      const A=P[i],B=P[i+1];
-      if(la<Math.min(A[0],B[0])-dl||la>Math.max(A[0],B[0])+dl)continue;
-      const ax=(A[1]-lo)*kx,ay=(A[0]-la)*ky,bx=(B[1]-lo)*kx,by=(B[0]-la)*ky;
-      const dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy;
-      let t=L2?-(ax*dx+ay*dy)/L2:0;t=t<0?0:t>1?1:t;
-      const px=ax+t*dx,py=ay+t*dy,d=Math.sqrt(px*px+py*py);
-      if(d<best){best=d;bi=i;bt=t;bc=dx*(-ay)-dy*(-ax)}
-    }
-    if(best>kor)continue;
-    const seg=R.cum[bi+1]-R.cum[bi];
-    R.liste.push({x,along:R.cum[bi]+bt*seg,off:best,side:bc>0?'solda':'sağda'});
+    const p=rotaIzdusum(la,lo,kor);
+    if(p)R.liste.push({x,...p});
   }
   R.liste.sort((a,b)=>a.along-b.along);
 }
 function kullaniciAlong(){
   if(!S.konum||!R.pts)return null;
-  const kx=111.32*Math.cos(rad(S.konum.lat));let best=1e9,bi=0;
-  for(let i=0;i<R.pts.length;i++){const dx=(R.pts[i][1]-S.konum.lon)*kx,dy=(R.pts[i][0]-S.konum.lat)*110.57,d=dx*dx+dy*dy;if(d<best){best=d;bi=i}}
-  return Math.sqrt(best)<=2?R.cum[bi]:null;
+  return rotaIzdusum(S.konum.lat,S.konum.lon,2)?.along??null;
 }
 const sureYaz=dk=>dk<60?Math.max(1,Math.round(dk))+' dk':Math.floor(dk/60)+' sa '+String(Math.round(dk%60)).padStart(2,'0')+' dk';
 function rotaCiz(){
   $('yonBilgi').textContent='';
   $('liste').style.display='';$('harita').style.display='none';
   if(!R.pts){
+    $('rotaBilgi').textContent=R.bilgi;
     $('durum').textContent='Güzergâh planla: nereye gideceğini yaz.';
-    $('liste').innerHTML='<div class="liste"><p class="bos">Gideceğin yeri yaz ve "Güzergâhı Bul"a dokun. "Nereden" boşsa konumun kullanılır. Güzergâh için internet gerekir.</p></div>';
+    $('liste').innerHTML='<div class="liste"><p class="bos">Gideceğin yeri yaz ve "Güzergâhı Bul"a dokun. Başlangıç yerini yaz veya konum kutusunu seç. Güzergâh için internet gerekir.</p></div>';
     return;
   }
+  rotaHesapla();
   const ek=kullaniciAlong(),bas=ek==null?0:ek,kal=R.toplam-bas,ort=R.toplam/(R.sure/60),hiz=S.hiz>10?S.hiz:ort;
   const ileri=R.liste.filter(o=>o.along>=bas-0.3).map(o=>({x:o.x,d:Math.max(0,o.along-bas),off:o.off,side:o.side}));
   $('durum').textContent=`🛣️ ${R.ad} · ${Math.round(R.toplam)} km · ${sureYaz(R.sure)}${ek!=null?` · kalan ${Math.round(kal)} km`:''}`;
   $('rotaBilgi').textContent=`Yolun ±${R.koridor} km'sinde ${ileri.length} istasyon${ek!=null?' (önünde)':''}.`;
-  if(S.gorunum==='harita'){$('liste').style.display='none';$('harita').style.display='block';haritaCiz(ileri.slice(0,300));return}
-  const fAd=(S.ag>=0?BR[S.ag][0]:akaryakitMarkasiAktif()?[...S.markalar].map(i=>BR[i][0]).join('/'):'')+(S.oz&16?' DC hızlı':'')+(S.oz&32?' AC':'')+(S.tur==='sarj'?' şarj noktası':'')+(S.oz&1?' LPG':'')+(S.oz&2?' şarj':'')+(S.oz&4?' market':'')+(S.oz&8?' yıkama':'');
-  const uyar=(a,b)=>b-a>=GAP?`<div class="row uyr"><div class="ok" style="font-size:24px">⚠️</div><div class="body"><div class="nm">${Math.round(b-a)} km boyunca ${esc((fAd.trim()||'istasyon'))} yok</div><div class="meta">${mesafe(a)} → ${mesafe(Math.min(b,kal))} ileride</div></div></div>`:'';
+  if(S.gorunum==='harita'&&typeof L!=='undefined'){$('liste').style.display='none';$('harita').style.display='block';$('rotaBilgi').textContent+=haritaGosterilen(ileri.length,ileri.length);haritaCiz(ileri);return}
+  const fAd=([...(S.ag>=0?[BR[S.ag][0]]:[]),...(akaryakitMarkasiAktif()?[...S.markalar].map(i=>BR[i][0]):[])].join('/'))+(S.oz&16?' DC hızlı':'')+(S.oz&32?' AC':'')+(S.tur==='sarj'?' şarj noktası':'')+(S.oz&1?' LPG':'')+(S.oz&2?' şarj':'')+(S.oz&4?' market':'')+(S.oz&8?' yıkama':'');
+  const uyar=(a,b)=>b-a>=GAP?`<div class="row uyr"><div class="ok" style="font-size:24px">⚠️</div><div class="body"><div class="nm">${Math.round(b-a)} km boyunca ${esc((fAd.trim()||'istasyon'))} kaydı yok</div><div class="meta">${mesafe(a)} → ${mesafe(Math.min(b,kal))} ileride</div></div></div>`:'';
   let h='<div class="liste">',onceki=0,say=0;
   for(const o of ileri){
     if(say>=S.adet)break;say++;
@@ -485,16 +552,17 @@ function rotaCiz(){
     const x=o.x,b=BR[x[0]],ozl=ozEt(x);
     h+=`<div class="row ${x[8]===1?'atlas-row-charge':'atlas-row-fuel'}"><div class="ok"><b>${mesafe(o.d)}</b><small>~${sureYaz(o.d/hiz*60)}</small></div>
     <div class="body"><div class="nm">${esc(x[1])}</div><div class="meta"><span class="atlas-category-label">${x[8]===1?'Şarj':'Akaryakıt'}</span><span class="br" style="background:${b[1]}">${b[0]}</span><span>yolun ${o.side}, ${mesafe(o.off)}</span>${ozl?`<span class="tag">${ozl}</span>`:''}${ucret(x)}${googleProfil(x)}</div></div>
-    <a class="git" href="${gitLink(x)}" target="_blank" rel="noopener">Yol tarifi</a></div>`;
+    ${gitHtml(x)}</div>`;
   }
   if(say>=ileri.length)h+=uyar(onceki,kal);
-  if(!ileri.length)h+=`<p class="bos">Bu filtreyle yolun ±${R.koridor} km'sinde istasyon yok.</p>`;
+  if(!ileri.length)h+=`<p class="bos">Bu filtreyle yolun ±${R.koridor} km'sinde uygun istasyon kaydı yok.</p>`;
   h+='</div>';
   if(ileri.length>say)h+=`<button class="daha" id="dahaBtn">Daha fazla göster (${ileri.length-say})</button>`;
   $('liste').innerHTML=h;const db=$('dahaBtn');if(db)db.onclick=()=>{S.adet+=40;ciz()};
 }
 $('rotaBtn').onclick=rotaBul;
-['rNe','rNr'].forEach(i=>$(i).addEventListener('keydown',e=>{if(e.key==='Enter')rotaBul()}));
+$('rKonum').onchange=()=>{$('rNe').disabled=$('rKonum').checked;rotaSifirla();ciz()};
+['rNe','rNr'].forEach(i=>{$(i).addEventListener('input',()=>{rotaSifirla();ciz()});$(i).addEventListener('keydown',e=>{if(e.key==='Enter')rotaBul()})});
 $('koridorChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;R.koridor=+b.dataset.k;document.querySelectorAll('#koridorChips button').forEach(x=>x.classList.toggle('on',x===b));rotaHesapla();ciz()};
 $('rotaAcBtn').onclick=()=>{$('baslaKart').style.display='none';$('sonuc').style.display='';S.mod='rota';document.querySelectorAll('#modSeg button').forEach(x=>x.classList.toggle('on',x.dataset.m==='rota'));ciz()};
 
@@ -530,9 +598,9 @@ function kesfetHesapla(){
     if(il&&x[6]!==il)continue;if(ic&&x[5]!==ic)continue;
     if(!suz(x))continue;
     if(q.length&&!q.every(w=>x[7].includes(w)))continue;
-    o.push({x,d:k?km(k.lat,k.lon,x[2],x[3]):null});
+    o.push({x,d:k&&!konumSupheli(x)?km(k.lat,k.lon,x[2],x[3]):null});
   }
-  if(k)o.sort((a,b)=>a.d-b.d);else o.sort((a,b)=>(!a.x[6]-!b.x[6])||a.x[6].localeCompare(b.x[6],'tr')||(!a.x[5]-!b.x[5])||a.x[5].localeCompare(b.x[5],'tr')||a.x[1].localeCompare(b.x[1],'tr'));
+  if(k)o.sort((a,b)=>Number(konumSupheli(a.x))-Number(konumSupheli(b.x))||a.d-b.d);else o.sort((a,b)=>(!a.x[6]-!b.x[6])||a.x[6].localeCompare(b.x[6],'tr')||(!a.x[5]-!b.x[5])||a.x[5].localeCompare(b.x[5],'tr')||a.x[1].localeCompare(b.x[1],'tr'));
   return o;
 }
 function kesfetCiz(gps){
@@ -542,14 +610,14 @@ function kesfetCiz(gps){
   l.forEach(o=>{const f=o.x[4];if(f&1)c[0]++;if(f&2)c[1]++;if(f&4)c[2]++;if(f&8)c[3]++});
   $('durum').textContent=`🔍 ${l.length.toLocaleString('tr')} istasyon${S.konum?' · konumuna göre sıralı':''}`;
   $('kBilgi').textContent=`LPG ${c[0]} · ⚡ Şarj ${c[1]} · 🛒 Market ${c[2]} · 🚿 Yıkama ${c[3]}`;
-  if(S.gorunum==='harita'){$('liste').style.display='none';$('harita').style.display='block';kesfetHaritaCiz(l);return}
+  if(S.gorunum==='harita'&&typeof L!=='undefined'){$('liste').style.display='none';$('harita').style.display='block';const g=l.filter(o=>!konumSupheli(o.x));$('durum').textContent+=haritaGosterilen(l.length,g.length);kesfetHaritaCiz(g);return}
   $('harita').style.display='none';$('liste').style.display='';
   if(!l.length){$('liste').innerHTML='<div class="liste"><p class="bos">Bu aramada istasyon yok.</p><div class="btns" style="padding:0 16px 16px"><button class="ana" id="bosTemizle">✕ Filtreleri temizle</button></div></div>';$('bosTemizle').onclick=temizle;return}
   let h='<div class="liste">'+l.slice(0,S.adet).map(o=>{
     const x=o.x,b=BR[x[0]],ozl=ozEt(x);
     return`<div class="row ${x[8]===1?'atlas-row-charge':'atlas-row-fuel'}">${o.d!=null?`<div class="ok"><b>${mesafe(o.d)}</b></div>`:''}
     <div class="body"><div class="nm">${esc(x[1])}</div><div class="meta"><span class="atlas-category-label">${x[8]===1?'Şarj':'Akaryakıt'}</span><span class="br" style="background:${b[1]}">${b[0]}</span><span>${esc([x[5],x[6]].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(', '))}</span>${ozl?`<span class="tag">${ozl}</span>`:''}${ucret(x)}${googleProfil(x)}</div></div>
-    <a class="git" href="${gitLink(x)}" target="_blank" rel="noopener">Yol tarifi</a></div>`}).join('')+'</div>';
+    ${gitHtml(x)}</div>`}).join('')+'</div>';
   if(l.length>S.adet)h+=`<button class="daha" id="dahaBtn">Daha fazla göster (${(l.length-S.adet).toLocaleString('tr')})</button>`;
   $('liste').innerHTML=h;const db=$('dahaBtn');if(db)db.onclick=()=>{S.adet+=60;ciz()};
 }
@@ -557,9 +625,9 @@ let kume=null;
 function kesfetHaritaCiz(l){
   haritaCiz([],true);if(!map)return;
   if(kume)map.removeLayer(kume);
-  const kumeli=typeof L.markerClusterGroup==='function',liste=kumeli?l:l.slice(0,400);
+  const kumeli=typeof L.markerClusterGroup==='function',liste=l;
   kume=kumeli?L.markerClusterGroup({chunkedLoading:true,maxClusterRadius:50}):L.layerGroup();
-  const ms=liste.map(o=>L.circleMarker([o.x[2],o.x[3]],{radius:7,weight:2,color:'#fff',fillColor:BR[o.x[0]][1],fillOpacity:.95,bubblingMouseEvents:false}).bindPopup(`<b>${esc(o.x[1])}</b><br>${BR[o.x[0]][0]} · ${esc([o.x[5],o.x[6]].filter(Boolean).join(', '))}${o.d!=null?' · <b>'+mesafe(o.d)+'</b>':''}${ozEt(o.x)?'<br>'+ozEt(o.x):''}${ucret(o.x)}<br><a href="${gitLink(o.x)}" target="_blank" rel="noopener">Yol tarifi →</a>${googleProfil(o.x)?`<br>${googleProfil(o.x)}`:""}`));
+  const ms=liste.map(o=>(kumeli?L.marker([o.x[2],o.x[3]],{icon:L.divIcon({className:'atlas-map-marker',html:`<span style="background:${BR[o.x[0]][1]}"></span>`,iconSize:[14,14],iconAnchor:[7,7]})}):L.circleMarker([o.x[2],o.x[3]],{radius:7,weight:2,color:'#fff',fillColor:BR[o.x[0]][1],fillOpacity:.95,bubblingMouseEvents:false})).bindPopup(`<b>${esc(o.x[1])}</b><br>${BR[o.x[0]][0]} · ${esc([o.x[5],o.x[6]].filter(Boolean).join(', '))}${o.d!=null?' · <b>'+mesafe(o.d)+'</b>':''}${ozEt(o.x)?'<br>'+ozEt(o.x):''}${ucret(o.x)}<br><a href="${gitLink(o.x)}" target="_blank" rel="noopener">Yol tarifi →</a>${googleProfil(o.x)?`<br>${googleProfil(o.x)}`:""}`));
   if(kumeli)kume.addLayers(ms);else ms.forEach(m=>kume.addLayer(m));
   map.addLayer(kume);
   kadrajUygula(liste.length?L.latLngBounds(liste.map(o=>[o.x[2],o.x[3]])):TR_SINIR,14);
@@ -583,9 +651,9 @@ function kadrajUygula(sinir,maxZ){
 function haritaCiz(l,pasGec){
   if(typeof L==='undefined'){$('durum').textContent='Harita kütüphanesi yüklenemedi, internet bağlantısını kontrol et.';return}
   if(!map){
-    map=L.map('map',{zoomSnap:0.25,zoomDelta:0.5});
+    map=L.map('map',{zoomSnap:0.25,zoomDelta:0.5,preferCanvas:true});
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
-    map.on('click',e=>{if(S.mod==='rota'||S.mod==='kesfet')return;if(!S.secimModu&&S.izle!=null)return;S.konum={lat:e.latlng.lat,lon:e.latlng.lng};S.yon=null;S.hiz=null;S.ilk=0;ciz()});
+    map.on('click',e=>{if(S.mod==='rota'||S.mod==='kesfet')return;if(!S.secimModu&&S.izle!=null)return;S.konum={lat:e.latlng.lat,lon:e.latlng.lng};S.konumKaynak='harita';S.yon=null;S.hiz=null;S.ilk=0;ciz()});
   }
   map.invalidateSize({pan:false});
   if(kume&&S.mod!=='kesfet'){map.removeLayer(kume);kume=null}
@@ -687,13 +755,12 @@ $('kurBtn').onclick=()=>{if(!kurOlay)return;kurOlay.prompt();kurOlay.userChoice.
 window.addEventListener('appinstalled',()=>{$('kurBtn').style.display='none';parcaYukle('yakit').catch(()=>{});parcaYukle('sarj').catch(()=>{})});
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(err=>console.warn('Service Worker kaydı başarısız:',err));
 chipYaz();
-$('durum').textContent='İstasyon listesi yükleniyor…';
-gerekliVeriYukle(S.tur).then(()=>{
+turVerisiIleYenile().then(basarili=>{
+  if(!basarili)return;
   const turAd=S.tur==='yakit'?' akaryakıt istasyonu':S.tur==='sarj'?' şarj noktası':' istasyon';
-  $('durum').textContent=D.length.toLocaleString('tr')+turAd+' hazır.';
-  kesfetHazirla();
+  if($('sonuc').style.display==='none')$('durum').textContent=D.filter(suz).length.toLocaleString('tr')+turAd+' hazır.';
   if(location.hash.startsWith('#kesfet=')){
-    const ilHedef=decodeURIComponent(location.hash.slice(8));
+    let ilHedef='';try{ilHedef=decodeURIComponent(location.hash.slice(8))}catch(e){}
     if([...$('kIl').options].some(o=>o.value===ilHedef)){
       $('kIl').value=ilHedef;ilceDoldur();$('baslaKart').style.display='none';$('sonuc').style.display='';S.mod='kesfet';
       document.querySelectorAll('#modSeg button').forEach(x=>x.classList.toggle('on',x.dataset.m==='kesfet'));ciz();
@@ -701,5 +768,5 @@ gerekliVeriYukle(S.tur).then(()=>{
   }
   if(new URLSearchParams(location.search).get('mod')==='konum')konumIste();
   if($('sonuc').style.display!=='none'||S.konum)ciz();
-}).catch(()=>{$('durum').textContent='İstasyon listesi yüklenemedi. İnternet yoksa önce bir kez bağlantıyla açman gerekir.'});
+});
 </script></body></html>

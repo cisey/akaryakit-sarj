@@ -21,7 +21,7 @@ class AtlasFamilyTests(unittest.TestCase):
         for name in ('Sakarya-Sapanca.html','Kocaeli.html','index.html'):
             self.assertIn('href="./rehber.css"',(ROOT/'rehberler'/name).read_text(encoding='utf8'))
         sw=(ROOT/'sw.js').read_text(encoding='utf8')
-        self.assertIn("CACHE_PREFIX+'v13'",sw)
+        self.assertIn("CACHE_PREFIX+'v14'",sw)
         self.assertIn("'atlas-family.css'",sw)
         self.assertIn("'atlas-layout.js'",sw)
 

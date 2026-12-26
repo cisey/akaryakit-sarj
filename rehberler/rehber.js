@@ -352,6 +352,10 @@
   let pin = null;
   let konum = null;
   let qt = null;
+  const mapNot = document.createElement("p");
+  mapNot.className="sarj-not";mapNot.setAttribute("role","status");mapNot.hidden=true;mapEl.before(mapNot);
+  const konumSupheli=x=>globalThis.istasyonKonumuIncele?.(x.la,x.lo,true)!==false;
+  const konumUyari='<span class="atlas-konum-uyari">Konum incelemede</span>';
 
   for (const x of I) {
     const [mAd] = markaBilgi(x);
@@ -401,7 +405,7 @@
   }
 
   function uzak(x) {
-    return konum ? km(konum.lat, konum.lon, x.la, x.lo) : null;
+    return konum&&!konumSupheli(x) ? km(konum.lat, konum.lon, x.la, x.lo) : null;
   }
 
   function mesafeYazi(d) {
@@ -442,7 +446,7 @@
     ].filter(Boolean).join(" ");
   }
 
-  const googleProfil = (x) => globalThis.istasyonGoogleProfili?.(x._mAd, x.la, x.lo) || "";
+  const googleProfil = (x) => konumSupheli(x)?"":globalThis.istasyonGoogleProfili?.(x._mAd, x.la, x.lo) || "";
   const gitLink = (x) => `https://www.google.com/maps/dir/?api=1&destination=${x.la},${x.lo}&travelmode=driving`;
 
   function ok(x, ignoreTab) {
@@ -500,21 +504,26 @@
           ${googleProfil(x)}
         </div>
       </div>
-      <a class="git" href="${gitLink(x)}" target="_blank" rel="noopener noreferrer">Yol tarifi</a>
+      ${konumSupheli(x)?konumUyari:`<a class="git" href="${gitLink(x)}" target="_blank" rel="noopener noreferrer">Yol tarifi</a>`}
     </div>`;
   }
 
   function haritaCiz(f) {
-    list.style.display = "none";
+    if (typeof L === "undefined") return false;
     mapEl.style.display = "block";
-    if (!map && typeof L !== "undefined") {
-      map = L.map("map", { zoomSnap: 0.25, zoomDelta: 0.5 });
-      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 19,
-        attribution: "© OpenStreetMap",
-      }).addTo(map);
+    if (!map) {
+      try{
+        map = L.map("map", { zoomSnap: 0.25, zoomDelta: 0.5, preferCanvas:true });
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 19,
+          attribution: "© OpenStreetMap",
+        }).addTo(map);
+      }catch(e){map=null;mapEl.style.display="none";return false}
     }
-    if (!map) return;
+    list.style.display = "none";
+    const toplam=f.length;
+    f=f.filter(x=>!konumSupheli(x));
+    mapNot.hidden=false;mapNot.textContent=`Haritada ${f.length}/${toplam} istasyon${toplam>f.length?' · Konumu incelemedekiler listede görülebilir.':''}`;
 
     map.invalidateSize({ pan: false });
     if (katman) map.removeLayer(katman);
@@ -567,6 +576,7 @@
     } else {
       map.setView([39.0, 35.2], 6);
     }
+    return true;
   }
 
   function hashYaz() {
@@ -691,9 +701,13 @@
       chips.style.display = "none";
     }
 
+    mapNot.hidden=true;
     if (tab === HARITA) {
-      haritaCiz(f);
-      return;
+      if(haritaCiz(f))return;
+      tab="";
+      tabs.querySelectorAll("[role=tab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab==="")));
+      hashYaz();
+      mapNot.hidden=false;mapNot.textContent="Harita yüklenemedi. İstasyon listesi kullanılabilir; bağlantı geldiğinde sayfayı yenileyip haritayı tekrar dene.";
     }
 
     mapEl.style.display = "none";

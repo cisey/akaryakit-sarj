@@ -3,6 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Hakkında · Yakıt ve Şarj Atlası</title>
+<link rel="canonical" href="https://cisey.github.io/akaryakit-sarj/hakkinda.html">
 <meta name="theme-color" content="#0b0f17">
 <link rel="icon" href="icon-192.png">
 <style>
@@ -41,7 +42,7 @@ a{color:var(--accent)}
 <li><strong>⚡ Şarj istasyonları:</strong> Akaryakıt istasyonlarının yanında 170 şarj ağının (ZES, Eşarj, Trugo, WAT, Voltrun…) <strong>8.536 şarj noktası</strong> da yer alır. Filtrelerdeki "⛽ Akaryakıt / ⚡ Şarj istasyonları / Hepsi" seçimiyle hangisini görmek istediğini seçersin (varsayılan akaryakıt; şarj verisi yalnızca seçildiğinde lazy-load ile indirilir). Şarj noktalarının <strong>6.864'ünde (%80+)</strong> <strong>DC hızlı (3.875)</strong> ve <strong>AC (3.804)</strong> soket tipi, <strong>5.392'sinde</strong> kW güç bilgisi ve ağın ücret sayfasına bağlantı görünür. Seçtiğin şarj ağı bir sonraki açılışta hatırlanır. <strong>Not:</strong> AC/DC ve kW bilgileri operatör ve konum eşleştirmesiyle derlendiği için tahmini olabilir; yola çıkmadan operatörün uygulamasından teyit et.</li>
 <li><strong>Filtreler:</strong> Marka, LPG, ⚡ şarj, 🛒 market, 🚿 yıkama, DC hızlı, AC ve mesafe (2 km'den "Tümü"ne). Seçimlerin sonraki açılışta hatırlanır.</li>
 <li><strong>Harita görünümü:</strong> İstasyonları marka renkleriyle haritada gösterir. Haritadan bir nokta seçerek o bölgenin çevresine de bakabilirsin.</li>
-<li><strong>Çevrimdışı çalışır ve ana ekrana eklenir (PWA):</strong> İlk açılışta yakıt verisi hızla önbelleğe alınır; şarj listesini açtığında veya uygulamayı kurduğunda şarj verisi de telefonda saklanır. İnternet çekmeyen yerde de konumuna en yakın istasyonlar listelenir. Sayfanın üstündeki "📲 Ana ekrana ekle" düğmesiyle uygulama gibi kurulur.</li>
+<li><strong>Çevrimdışı çalışır ve ana ekrana eklenir (PWA):</strong> Yakıt ilk açılışta, şarj başarıyla yüklendiğinde ve tarayıcı depolamaya izin verdiğinde doğrulanmış veri önbelleğe alınır. İnternet çekmeyen yerde de konumuna en yakın istasyonlar listelenir. Sayfanın üstündeki "📲 Ana ekrana ekle" düğmesiyle uygulama gibi kurulur.</li>
 <li><strong>Açık / koyu tema.</strong></li>
 </ul>
 <h2>Kapsanan markalar</h2>
@@ -58,13 +59,14 @@ a{color:var(--accent)}
 <blockquote>
 <p>💡 En doğru sonuç telefondadır. Bilgisayar tarayıcıları konumu Wi-Fi üzerinden tahmin eder, bu yüzden yaklaşık bir nokta verir ve "Önümde" modu çalışmaz (hareket algılanamaz).</p>
 </blockquote>
-<h2>Gizlilik</h2>
-<p>Konum bilgin yalnızca kendi tarayıcında işlenir, hiçbir sunucuya gönderilmez ve kaydedilmez. Tarayıcıda sadece tema, seçili marka/ağ ve mesafe tercihin saklanır.</p>
+<h2 id="gizlilik">Gizlilik</h2>
+<p>Yakın, Önümde ve mesafe sıralaması konumu tarayıcıda işler; uygulama konumu kalıcı olarak saklamaz. Güzergâhı Bul’a dokununca yazdığın yer adları Nominatim’e, başlangıç ve varış koordinatları OSRM’ye gönderilir. Başlangıç konumu kutusunu seçersen GPS veya haritada seçtiğin nokta gönderilir; elle başlangıç yazabilirsin. Harita karoları OpenStreetMap'e görüntülenen bölgeyi dolaylı olarak gösterebilir. Google Haritalar ve tarife bağlantıları ilgili dış hizmeti açar. Tarayıcıda tema, filtre tercihi ve çevrimdışı veri saklanır.</p>
 <h2>Bilinen sınırlar</h2>
 <ul>
 <li><strong>Şarj verisi kısmen eksik olabilir.</strong> Şarj noktalarının ~%80'inde DC/AC soket tipi ve ~%63'ünde güç (kW) bilgisi mevcuttur; kalan kayıtlarda bu bilgi kaynak veride yer almamaktadır.</li>
 <li><strong>Fiyat bilgisi yok.</strong> Veride akaryakıt fiyatı bulunmadığı için sıralama sadece konuma göre yapılır.</li>
 <li><strong>Veri sabittir.</strong> Yeni açılan veya kapanan istasyonlar otomatik yansımaz. Veriyi güncellemek için <code>istasyonlar_yakit.json</code> veya <code>istasyonlar_sarj.json</code> dosyasını değiştirmen yeterli, <code>index.html</code>'e dokunmak gerekmez.</li>
+<li><strong>Konum incelemesi:</strong> Aynı koordinatta çelişkili il/ilçe bilgisi olan 186 kayıt işaretlenir; yol tarifi ve yakın/güzergâh önerileri kapalıdır. Diğer konumlar saha teyidi değildir.</li>
 <li><strong>Çalışma saatleri yok.</strong> İstasyonun açık olup olmadığı bilinmez.</li>
 <li><strong>Çevrimdışıyken harita karoları gelmez.</strong> Liste çalışır, harita görünümünde zemin görüntüsü olmaz (nokta ve istasyonlar yine de görünür).</li>
 <li><strong>Güzergâh için internet gerekir.</strong> Yol çizgisi OSRM, yer arama OpenStreetMap Nominatim servisinden alınır. İkisi de ücretsiz ve kişisel kullanıma uygundur, ama çok yoğun kullanımda sınır koyabilirler.</li>

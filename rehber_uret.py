@@ -14,7 +14,10 @@ import html
 import json
 import os
 import re
-import time
+import argparse
+from datetime import date
+from pathlib import Path
+from konum_inceleme import incele, keys
 import urllib.parse
 
 KOK = os.path.dirname(os.path.abspath(__file__))
@@ -173,6 +176,7 @@ def sayfa_html_uret(
     il_dosya,
     tarih,
     is_il=True,
+    risk_keys=frozenset(),
 ):
     urls, ogeler = kayit_hazirla(ham_liste, is_il)
     yakit_n = sum(1 for x in ogeler if x["t"] == 0)
@@ -187,6 +191,9 @@ def sayfa_html_uret(
         "I": ogeler,
     }
     veri_json = json.dumps(veri_obj, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+
+    def riskli(x):
+        return f'{round(x["la"]*100000)}:{round(x["lo"]*100000)}' in risk_keys
 
     canon = f"{CANLI_KOK}/rehberler/{dosya_adi}"
     top_n = sorted(ogeler, key=lambda x: (tr_sort_key(x.get("d", "")), tr_sort_key(x["n"])))[:25]
@@ -204,7 +211,7 @@ def sayfa_html_uret(
                     "item": {
                         "@type": "ElectricVehicleChargingStation" if x["t"] == 1 else "GasStation",
                         "name": x["n"],
-                        "url": f"https://www.google.com/maps/dir/?api=1&destination={x['la']},{x['lo']}&travelmode=driving",
+                        **({} if riskli(x) else {"url": f"https://www.google.com/maps/dir/?api=1&destination={x['la']},{x['lo']}&travelmode=driving"}),
                     },
                 }
                 for i, x in enumerate(top_n[:15])
@@ -214,15 +221,19 @@ def sayfa_html_uret(
     ).replace("</", "<\\/")
 
     noscript_li = "".join(
-        f'<li><a href="https://www.google.com/maps/dir/?api=1&destination={x["la"]},{x["lo"]}&travelmode=driving">'
-        f'{html_esc(x["n"])}</a> ({html_esc(MARKA_AD.get(x["m"], x["m"]))}'
+        '<li>' + (
+            html_esc(x["n"]) + ' <span class="atlas-konum-uyari">Konum incelemede</span>'
+            if riskli(x) else
+            f'<a href="https://www.google.com/maps/dir/?api=1&destination={x["la"]},{x["lo"]}&travelmode=driving">{html_esc(x["n"])}</a>'
+        )
+        + f' ({html_esc(MARKA_AD.get(x["m"], x["m"]))}'
         + (f' · {html_esc(x["d"])}' if x.get("d") else "")
         + ")</li>"
         for x in top_n
     )
 
     sub_text = (
-        f'Veri tarihi: {tarih} · <span id="istSayisi">{len(ogeler)}</span> istasyon · '
+        f'{html_esc(tarih)} · <span id="istSayisi">{len(ogeler)}</span> istasyon · '
         f'⛽ {yakit_n} akaryakıt · ⚡ {sarj_n} şarj'
     )
 
@@ -309,7 +320,7 @@ def sayfa_html_uret(
   <noscript><ul>{noscript_li}</ul></noscript>
 
   <footer class="foot">
-    ⛽ Yakıt &amp; Şarj Radarı · Harita: © OpenStreetMap<br>
+    ⛽ Yakıt ve Şarj Atlası · Harita: © OpenStreetMap<br>
     <a href="./index.html">Tüm 81 İl ve İlçe Sayfaları</a> · <a href="../">Etkileşimli Ana Uygulama</a> · <a href="../hakkinda.html">Hakkında</a>
     <p data-atlas-footer-links style="margin:.65rem 0 0;line-height:1.6;text-align:center;font-size:.82rem"><a href="https://cisey.github.io/" style="color:inherit;text-decoration:underline;text-underline-offset:.15em">Tüm projeler</a> <span aria-hidden="true">·</span> <a href="https://github.com/cisey/akaryakit-sarj" style="color:inherit;text-decoration:underline;text-underline-offset:.15em">GitHub</a></p>
   </footer>
@@ -319,6 +330,7 @@ def sayfa_html_uret(
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 <script src="../istasyon-google.js"></script>
+<script src="../istasyon-konum.js"></script>
 <script src="./rehber.js"></script>
 </body>
 </html>
@@ -528,7 +540,7 @@ def dizin_html_uret(il_ozetleri, toplam_istasyon, toplam_yakit, toplam_sarj, top
 
   <header class="head">
     <h1>⛽ Türkiye İl &amp; İlçe İstasyon Sayfaları</h1>
-    <div class="sub-meta">81 il · {toplam_ilce} ilçe · {fmt(toplam_istasyon)} istasyon ({fmt(toplam_yakit)} akaryakıt · {fmt(toplam_sarj)} şarj) · {tarih}</div>
+    <div class="sub-meta">81 il · {toplam_ilce} ilçe · {fmt(toplam_istasyon)} istasyon ({fmt(toplam_yakit)} akaryakıt · {fmt(toplam_sarj)} şarj) · {html_esc(tarih)}</div>
   </header>
 
   <div class="idx-sticky">
@@ -551,7 +563,7 @@ def dizin_html_uret(il_ozetleri, toplam_istasyon, toplam_yakit, toplam_sarj, top
   <main id="liste" class="il-grid"></main>
 
   <footer class="foot">
-    ⛽ Yakıt &amp; Şarj Radarı · <a href="../">Ana Uygulamaya Dön</a> · <a href="../hakkinda.html">Hakkında</a>
+    ⛽ Yakıt ve Şarj Atlası · <a href="../">Ana Uygulamaya Dön</a> · <a href="../hakkinda.html">Hakkında</a>
     <p data-atlas-footer-links style="margin:.65rem 0 0;line-height:1.6;text-align:center;font-size:.82rem"><a href="https://cisey.github.io/" style="color:inherit;text-decoration:underline;text-underline-offset:.15em">Tüm projeler</a> <span aria-hidden="true">·</span> <a href="https://github.com/cisey/akaryakit-sarj" style="color:inherit;text-decoration:underline;text-underline-offset:.15em">GitHub</a></p>
   </footer>
 </div>
@@ -699,7 +711,20 @@ def dizin_html_uret(il_ozetleri, toplam_istasyon, toplam_yakit, toplam_sarj, top
 """
 
 
-def main():
+def main(argv=None):
+    global CIKTI_KLASOR, DIZIN_JSON_YOL, SITEMAP_YOL, ROBOTS_YOL
+    parser=argparse.ArgumentParser(description="Rehberleri boş geçici dizine üretir; canlı çalışma ağacını silmez.")
+    parser.add_argument("--output-dir",required=True,type=Path)
+    parser.add_argument("--source-date",type=date.fromisoformat,help="Son depo veri güncellemesi (saha teyidi değildir)")
+    parser.add_argument("--generated-date",type=date.fromisoformat,default=date.today(),help="Üretim günü; CI için sabitlenebilir")
+    args=parser.parse_args(argv)
+    target=args.output_dir.resolve()
+    if target==Path(KOK).resolve() or (target.exists() and (not target.is_dir() or any(target.iterdir()))):
+        parser.error("Çıktı yolu yeni veya boş bir dizin olmalıdır.")
+    CIKTI_KLASOR=str(target/"rehberler")
+    DIZIN_JSON_YOL=str(target/"rehberler"/"dizin.json")
+    SITEMAP_YOL=str(target/"sitemap.xml")
+    ROBOTS_YOL=str(target/"robots.txt")
     if not os.path.exists(YAKIT_YOL) or not os.path.exists(SARJ_YOL):
         print("HATA: istasyonlar_yakit.json veya istasyonlar_sarj.json bulunamadı.")
         return 1
@@ -710,12 +735,10 @@ def main():
         sarj_list = json.load(f)
 
     tum = yakit_list + sarj_list
-    tarih = time.strftime("%d.%m.%Y")
-    os.makedirs(CIKTI_KLASOR, exist_ok=True)
-
-    for fn in os.listdir(CIKTI_KLASOR):
-        if fn.endswith(".html"):
-            os.remove(os.path.join(CIKTI_KLASOR, fn))
+    risk_keys=frozenset(keys(incele(yakit_list,sarj_list)))
+    kaynak=args.source_date.strftime("%d.%m.%Y") if args.source_date else "belirtilmedi"
+    tarih=f"Depo veri güncellemesi: {kaynak} (saha teyidi değil) · Üretim: {args.generated_date.strftime('%d.%m.%Y')}"
+    os.makedirs(CIKTI_KLASOR, exist_ok=False)
 
     illere_gore = collections.defaultdict(list)
     for x in tum:
@@ -799,6 +822,7 @@ def main():
             il_dosya=il_dosya,
             tarih=tarih,
             is_il=True,
+            risk_keys=risk_keys,
         )
         atomik_yaz(os.path.join(CIKTI_KLASOR, il_dosya), il_html)
         sitemap_urls.append(f"{CANLI_KOK}/rehberler/{il_dosya}")
@@ -836,6 +860,7 @@ def main():
                 il_dosya=il_dosya,
                 tarih=tarih,
                 is_il=False,
+                risk_keys=risk_keys,
             )
             atomik_yaz(os.path.join(CIKTI_KLASOR, ilce_dosya), d_html)
             sitemap_urls.append(f"{CANLI_KOK}/rehberler/{ilce_dosya}")
@@ -867,13 +892,12 @@ def main():
         ),
     )
 
-    bugun_iso = time.strftime("%Y-%m-%d")
     sm_satirlari = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
     ]
     for u in sitemap_urls:
-        sm_satirlari.append(f"  <url><loc>{html_esc(u)}</loc><lastmod>{bugun_iso}</lastmod></url>")
+        sm_satirlari.append(f"  <url><loc>{html_esc(u)}</loc></url>")
     sm_satirlari.append("</urlset>\n")
     atomik_yaz(SITEMAP_YOL, "\n".join(sm_satirlari))
     atomik_yaz(ROBOTS_YOL, f"User-agent: *\nAllow: /\n\nSitemap: {CANLI_KOK}/sitemap.xml\n")
