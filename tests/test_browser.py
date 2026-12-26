@@ -1,0 +1,284 @@
+# -*- coding: utf-8 -*-
+import http.server
+import json
+import os
+from pathlib import Path
+import re
+import threading
+import time
+import unittest
+from urllib.parse import urlparse, parse_qs
+from playwright.sync_api import sync_playwright
+
+ROOT=Path(__file__).resolve().parents[1]
+LIB=Path(os.environ.get('FUEL_LEAFLET_DIR','tests/leaflet'))
+MAP_FILES={n:LIB/n for n in ('leaflet.js','leaflet.css','leaflet.markercluster.js','MarkerCluster.css','MarkerCluster.Default.css')}
+
+class Handler(http.server.SimpleHTTPRequestHandler):
+    old=False
+    broken_charge=False
+    delay_charge=False
+    def __init__(self,*a,**kw):super().__init__(*a,directory=str(ROOT),**kw)
+    def log_message(self,*a):pass
+    def end_headers(self):
+        self.send_header('Cache-Control','no-store')
+        super().end_headers()
+    def respond(self,content,mime='text/html'):
+        self.send_response(200);self.send_header('Content-Type',mime);self.end_headers();self.wfile.write(content)
+    def do_GET(self):
+        if not self.path.startswith('/akaryakit-sarj/'):
+            self.send_error(404);return
+        self.path=self.path[len('/akaryakit-sarj'):]
+        path=urlparse(self.path).path
+        if Handler.old and path in ('/','/index.html'):
+            self.respond(b'<!doctype html><script>navigator.serviceWorker.register("sw.js")</script>');return
+        if Handler.old and path=='/sw.js':
+            self.respond((ROOT/'tests/fixtures/sw-v11.js').read_bytes(),'application/javascript');return
+        if Handler.delay_charge and path=='/istasyonlar_sarj.json':time.sleep(1)
+        if Handler.broken_charge and path=='/istasyonlar_sarj.json':
+            self.respond(b'[]','application/json');return
+        super().do_GET()
+
+class FuelBrowser(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),Handler)
+        threading.Thread(target=cls.srv.serve_forever,daemon=True).start()
+        cls.url=f'http://127.0.0.1:{cls.srv.server_port}/akaryakit-sarj/'
+        cls.pw=sync_playwright().start()
+        args={'headless':True,'args':['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1']}
+        if os.environ.get('FUEL_CHROME'):args['executable_path']=os.environ['FUEL_CHROME']
+        cls.browser=cls.pw.chromium.launch(**args)
+    @classmethod
+    def tearDownClass(cls):
+        cls.browser.close();cls.pw.stop();cls.srv.shutdown();cls.srv.server_close()
+    def setUp(self):
+        Handler.old=False;Handler.broken_charge=False;Handler.delay_charge=False;self.contexts=[];self.errors=[];self.requests=[]
+    def tearDown(self):
+        for c in self.contexts:c.close()
+        self.assertFalse(self.errors,self.errors)
+    def context(self,w=390,h=844,sw=False,leaflet=False,cluster=True,gps=(41,29.2)):
+        c=self.browser.new_context(viewport={'width':w,'height':h},has_touch=True,service_workers='allow' if sw else 'block')
+        self.contexts.append(c)
+        c.add_init_script("""(() => {
+          globalThis.gpsCalls={get:0,watch:0};
+          const pos={coords:{latitude:G_LAT,longitude:G_LON,heading:null,speed:0}};
+          Object.defineProperty(navigator,'geolocation',{configurable:true,value:{
+            getCurrentPosition(cb){gpsCalls.get++;cb(pos)},
+            watchPosition(cb){gpsCalls.watch++;cb(pos);return 1},
+            clearWatch(){}
+          }});
+        })()""".replace('G_LAT',str(gps[0])).replace('G_LON',str(gps[1])))
+        def route(r):
+            url=r.request.url
+            if url.startswith(self.url):
+                r.continue_();return
+            if url.startswith('https://nominatim.openstreetmap.org/search'):
+                self.requests.append(url)
+                q=parse_qs(urlparse(url).query).get('q',[''])[0]
+                start=q=='Başlangıç'
+                r.fulfill(status=200,content_type='application/json',body=json.dumps([{'lat':'41','lon':'29' if start else '29.4','name':q}]))
+                return
+            if url.startswith('https://router.project-osrm.org/route/'):
+                self.requests.append(url)
+                r.fulfill(status=200,content_type='application/json',body=json.dumps({'code':'Ok','routes':[{'geometry':{'coordinates':[[29,41],[29.4,41]]},'duration':1800}]}))
+                return
+            name=url.rsplit('/',1)[-1]
+            if leaflet and url.startswith('https://unpkg.com/') and name in MAP_FILES and (cluster or 'markercluster' not in name):
+                member=MAP_FILES[name]
+                if not member.is_file():raise RuntimeError('Missing local Leaflet fixture '+str(member))
+                r.fulfill(status=200,content_type='text/javascript' if name.endswith('.js') else 'text/css',path=str(member));return
+            r.abort()
+        c.route(re.compile('.*'),route)
+        return c
+    def page(self,c,tail=''):
+        p=c.new_page();p.on('pageerror',lambda e:self.errors.append(str(e)));p.goto(self.url+tail,wait_until='domcontentloaded');return p
+    def ready(self,p,t='yakit'):
+        p.wait_for_function("(t)=>typeof HAZIR!=='undefined'&&HAZIR[t]&&veriHazir()",arg=t,timeout=20000)
+    def explore(self,p):
+        p.locator('#kesfetAcBtn').click();p.wait_for_selector('#liste .row')
+    def filters(self,p):
+        if not p.locator('#filtreKutu').is_visible():p.locator('#filtreBtn').click()
+    def sw_ready(self,p):
+        p.evaluate('() => navigator.serviceWorker.ready')
+        p.wait_for_function('() => !!navigator.serviceWorker.controller',timeout=30000)
+    def manual_route(self,p):
+        p.locator('#rotaAcBtn').click()
+        p.locator('#rNe').fill('Başlangıç');p.locator('#rNr').fill('Varış');p.locator('#rotaBtn').click()
+        p.wait_for_function('()=>!!R.pts',timeout=15000)
+
+    def test_01_route_privacy(self):
+        c=self.context();p=self.page(c);self.ready(p);p.locator('#rotaAcBtn').click()
+        self.assertEqual(self.requests,[])
+        p.locator('#rNr').fill('Varış');p.locator('#rotaBtn').click()
+        self.assertIn('Başlangıç yerini',p.locator('#rotaBilgi').inner_text())
+        self.assertEqual(self.requests,[])
+        p.locator('#rNe').fill('Başlangıç');p.locator('#rotaBtn').click()
+        p.wait_for_function('()=>!!R.pts')
+        self.assertEqual(len(self.requests),3)
+        self.assertIn('/29,41;29.4,41?',self.requests[-1]);self.assertEqual(p.evaluate('gpsCalls'),{'get':0,'watch':0})
+        p.locator('#rKonum').check();p.locator('#rotaBtn').click()
+        p.wait_for_function('()=>!!R.pts')
+        self.assertIn('/29.2,41;29.4,41?',self.requests[-1]);self.assertEqual(p.evaluate('gpsCalls.get'),1)
+        self.assertTrue(p.locator('#rNe').is_disabled())
+
+    def test_02_conflicting_coordinates(self):
+        c=self.context();p=self.page(c);self.ready(p);self.explore(p)
+        p.locator('#kIl').select_option('Ordu');p.locator('#kIlce').select_option('Korgan')
+        bad=p.locator('#liste .row').filter(has=p.locator('.atlas-konum-uyari'))
+        self.assertGreater(bad.count(),0)
+        self.assertEqual(bad.locator('a.git').count(),0)
+        self.assertEqual(p.evaluate('konumSupheli(D.find(x=>x[2]===40.132341&&x[3]===39.432565))'),True)
+        guide=self.page(c,'rehberler/Ordu-Korgan.html')
+        guide.wait_for_selector('#list .row');self.assertGreater(guide.locator('#list .atlas-konum-uyari').count(),0)
+        self.assertEqual(guide.locator('#list .row').filter(has=guide.locator('.atlas-konum-uyari')).locator('a.git').count(),0)
+        cards=self.page(c,'istasyonlar.html?city=ORDU&district=KORGAN')
+        cards.wait_for_selector('.card');self.assertGreater(cards.locator('.card .atlas-konum-uyari').count(),0)
+        self.assertEqual(cards.locator('.card').filter(has=cards.locator('.atlas-konum-uyari')).locator('a').count(),0)
+
+    def test_03_return_to_route_recalculates(self):
+        c=self.context();p=self.page(c);self.ready(p);self.manual_route(p)
+        before=p.evaluate('R.liste.length');self.assertGreater(before,21)
+        p.locator('#modSeg [data-m=kesfet]').click();self.filters(p);p.locator('#markaChips [data-b="0"]').click()
+        p.locator('#modSeg [data-m=rota]').click()
+        self.assertTrue(p.evaluate('R.liste.length>0&&R.liste.every(o=>o.x[0]===0)'))
+        count=p.evaluate('R.liste.length');self.assertLess(count,before)
+        p.locator('#modSeg [data-m=kesfet]').click()
+        p.locator('#markaChips [data-b="1"]').click()
+        p.locator('#openNavBtn').click();p.locator('[data-nav-mod=rota]').click()
+        self.assertTrue(p.evaluate('R.liste.every(o=>[0,1].includes(o.x[0]))'))
+        self.assertGreater(p.evaluate('R.liste.length'),count)
+
+    def test_04_offline_charge_failure_has_no_old_cards_and_retry(self):
+        c=self.context(sw=True);p=self.page(c);self.ready(p);self.sw_ready(p);self.explore(p)
+        self.filters(p);self.assertGreater(p.locator('.atlas-row-fuel').count(),0)
+        c.set_offline(True);p.locator('#turChips [data-t=sarj]').click()
+        p.wait_for_selector('#veriTekrar',timeout=15000)
+        self.assertEqual(p.locator('#liste .row').count(),0);self.assertFalse(p.evaluate('HAZIR.sarj'))
+        self.assertEqual(p.evaluate("JSON.parse(localStorage.getItem('akaryakit')).tur"),'yakit')
+        c.set_offline(False);p.locator('#veriTekrar').click();self.ready(p,'sarj')
+        self.assertEqual(p.locator('#liste .atlas-row-fuel').count(),0)
+        self.assertGreater(p.locator('#liste .atlas-row-charge').count(),0)
+        self.assertEqual(p.evaluate("JSON.parse(localStorage.getItem('akaryakit')).tur"),'sarj')
+
+    def test_05_real_v11_worker_migration_and_bad_network(self):
+        Handler.old=True;c=self.context(sw=True);p=self.page(c);self.sw_ready(p)
+        self.assertEqual(p.evaluate("(async()=>{const r=await fetch('istasyonlar_sarj.json');return (await r.json()).length})()"),8536)
+        p.evaluate("localStorage.setItem('akaryakit',JSON.stringify({tur:'sarj'}))")
+        self.assertTrue(p.evaluate("async()=>!!(await(await caches.open('akaryakit-sarj-v11')).match(new URL('istasyonlar_sarj.json',location.href).href))"))
+        Handler.old=False
+        p.evaluate("async()=>{const r=await navigator.serviceWorker.ready;await r.update()}")
+        for _ in range(300):
+            cache_keys=p.evaluate('caches.keys()')
+            if 'akaryakit-sarj-v14' in cache_keys and 'akaryakit-sarj-v11' not in cache_keys:break
+            p.wait_for_timeout(100)
+        else:self.fail('New worker did not activate: '+str(cache_keys))
+        self.assertTrue(p.evaluate("async()=>!!(await(await caches.open('akaryakit-sarj-data-v1')).match(new URL('istasyonlar_sarj.json',location.href).href))"))
+        c.set_offline(True);p.reload(wait_until='domcontentloaded');self.ready(p,'sarj')
+        self.assertEqual(p.evaluate('D.length'),8536)
+        c.set_offline(False);Handler.broken_charge=True;p.reload(wait_until='domcontentloaded');self.ready(p,'sarj')
+        self.assertEqual(p.evaluate('D.length'),8536) # invalid network response never overwrites last verified copy
+
+    def test_05b_first_open_remembered_charge_and_rapid_selection(self):
+        c=self.context(sw=True)
+        c.add_init_script("if(!localStorage.getItem('akaryakit'))localStorage.setItem('akaryakit',JSON.stringify({tur:'sarj'}))")
+        p=self.page(c);self.ready(p,'sarj');self.sw_ready(p)
+        self.assertTrue(p.evaluate("async()=>!!(await(await caches.open('akaryakit-sarj-data-v1')).match(new URL('istasyonlar_sarj.json',location.href).href))"))
+        c.set_offline(True);p.reload(wait_until='domcontentloaded');self.ready(p,'sarj')
+        self.assertEqual(p.evaluate('D.length'),8536)
+        c2=self.context();p=self.page(c2);self.ready(p);self.explore(p);self.filters(p)
+        Handler.delay_charge=True
+        p.locator('#turChips [data-t=sarj]').click()
+        p.locator('#turChips [data-t=yakit]').click()
+        p.wait_for_function('()=>HAZIR.sarj')
+        self.assertTrue(p.locator('#turChips [data-t=yakit]').evaluate("e=>e.classList.contains('on')"))
+        self.assertEqual(p.locator('#liste .atlas-row-charge').count(),0)
+        self.assertGreater(p.locator('#liste .atlas-row-fuel').count(),0)
+        self.assertEqual(p.evaluate("JSON.parse(localStorage.getItem('akaryakit')).tur"),'yakit')
+
+    def test_06_cached_root_query_and_helper(self):
+        c=self.context(sw=True);p=self.page(c);self.ready(p);self.sw_ready(p)
+        p.goto(self.url+'rehberler/Kocaeli-Derince.html');p.wait_for_selector('#list .row')
+        c.set_offline(True)
+        p.locator('#openNavBtn').click()
+        p.locator('a[href="../?mod=konum"]').click()
+        p.wait_for_url(self.url+'?mod=konum')
+        p.wait_for_load_state('domcontentloaded')
+        p.wait_for_function("()=>location.search==='?mod=konum'&&typeof HAZIR!=='undefined'&&HAZIR.yakit&&!!S.konum")
+        self.assertEqual(p.evaluate('typeof globalThis.istasyonGoogleProfili'),'function')
+        self.assertFalse(p.evaluate("location.href.includes('offline')"))
+
+    def test_08_mix_filters_and_restore(self):
+        c=self.context();p=self.page(c);self.ready(p);self.explore(p);self.filters(p)
+        p.locator('#turChips [data-t=hepsi]').click();self.ready(p,'sarj')
+        p.locator('#markaChips [data-b="0"]').click()
+        zes=p.evaluate("BR.findIndex((b,i)=>i>=FN&&b[0].toLowerCase()==='zes')")
+        self.assertGreaterEqual(zes,10);p.locator('#agSel').select_option(str(zes))
+        result=p.evaluate("()=>{const l=kesfetHesapla();return [l.filter(o=>o.x[8]===0).length,l.filter(o=>o.x[8]===1).length,l.every(o=>o.x[8]===0?o.x[0]===0:o.x[0]===S.ag)]}")
+        self.assertGreater(result[0],0);self.assertGreater(result[1],0);self.assertTrue(result[2])
+        p.reload(wait_until='domcontentloaded');self.ready(p,'sarj');self.explore(p);self.filters(p)
+        self.assertEqual(p.evaluate('S.tur'),'hepsi');self.assertEqual(p.evaluate('BR[S.ag][0].toLowerCase()'),'zes')
+        self.assertTrue(p.evaluate('S.markalar.has(0)'))
+
+    def test_09_sparse_route_progress_and_crossing(self):
+        c=self.context();p=self.page(c);self.ready(p);self.manual_route(p)
+        d=p.evaluate("()=>{S.konum={lat:41,lon:29.2};return kullaniciAlong()}")
+        self.assertTrue(16<d<18,d)
+        d=p.evaluate("()=>{S.konum={lat:41.1,lon:29.2};return kullaniciAlong()}")
+        self.assertIsNone(d)
+        ans=p.evaluate("""()=>{R.pts=[[41,29],[41,29.4],[41,29]];R.cum=[0,33.57,67.14];S.konum={lat:41,lon:29.2};return kullaniciAlong()}""")
+        self.assertTrue(16<ans<18,ans)
+
+    def test_10_guide_map_dependency_missing(self):
+        c=self.context();p=self.page(c,'rehberler/Kocaeli-Derince.html')
+        p.wait_for_selector('#list .row');before=p.locator('#list .row').count()
+        p.locator('#tabs [data-tab="__MAP__"]').click()
+        self.assertEqual(p.locator('#list .row').count(),before);self.assertTrue(p.locator('#list').is_visible())
+        self.assertIn('Harita yüklenemedi',p.locator('[role=status]').last.inner_text())
+
+    def test_11_unlimited_map_markers(self):
+        c=self.context(w=1366,h=768,leaflet=True,cluster=False);p=self.page(c);self.ready(p);self.explore(p)
+        p.locator('#btnHarita').click()
+        p.wait_for_function('()=>!!kume&&kume.getLayers().length>400')
+        self.assertEqual(p.evaluate('kume.getLayers().length'),p.evaluate('kesfetHesapla().filter(o=>!konumSupheli(o.x)).length'))
+        p.locator('#btnListe').click();p.locator('#modSeg [data-m=yakin]').click();p.locator('#altKonumBtn').click()
+        self.filters(p);p.locator('#turChips [data-t=hepsi]').click();self.ready(p,'sarj');p.locator('#btnHarita').click()
+        count=p.evaluate('hesapla().length');self.assertGreater(count,150)
+        self.assertEqual(p.evaluate('kat.getLayers().length'),count)
+        self.assertIn('Haritada',p.locator('#durum').inner_text())
+        for limit in (149,150,151):
+            p.evaluate("n=>{const row=D.find(x=>x[8]===0&&!konumSupheli(x));D=Array.from({length:n},(_,i)=>{const r=[...row];r[2]=41;r[3]=29.20001+i*0.00001;return r});S.konum={lat:41,lon:29.2};ciz()}",limit)
+            self.assertEqual(p.evaluate('kat.getLayers().length'),limit)
+        # Add a long, synthetic route (no live route lookup); count layers incl one polyline.
+        p.locator('#modSeg [data-m=rota]').click()
+        for limit in (299,300,301):
+            p.evaluate("""n=>{const row=D.find(x=>x[8]===0&&!konumSupheli(x));D=Array.from({length:n},(_,i)=>{const r=[...row];r[2]=39;r[3]=27.001+i*0.001;return r});R.pts=[[39,27],[39,28]];R.cum=[0,km(39,27,39,28)];R.toplam=R.cum[1];R.sure=600;R.imza='';R.koridor=3;S.konum=null;ciz()}""",limit)
+            self.assertEqual(p.evaluate('R.liste.length'),limit)
+            self.assertEqual(p.evaluate('kat.getLayers().length-1'),limit)
+
+    def test_11b_actual_cluster_full_data(self):
+        c=self.context(w=1366,h=768,leaflet=True,cluster=True);p=self.page(c);self.ready(p);self.explore(p)
+        p.locator('#btnHarita').click()
+        expected=p.evaluate("kesfetHesapla().filter(o=>!konumSupheli(o.x)).length")
+        p.wait_for_function("(n)=>typeof L.markerClusterGroup==='function'&&kume&&kume.getLayers().length===n",arg=expected,timeout=30000)
+        self.assertGreater(expected,8000)
+        self.assertGreater(p.locator('.leaflet-marker-icon').count(),0)
+
+    def test_13_unsupported_rating_param(self):
+        c=self.context();p=self.page(c,'istasyonlar.html?rating=4.5&sort=rating')
+        p.wait_for_selector('.card')
+        self.assertIn('16.997',p.locator('#count').inner_text())
+        self.assertNotIn('rating=',p.url)
+        self.assertEqual(p.locator('#sort').input_value(),'name')
+
+    def test_layout_matrix(self):
+        for w,h in [(320,800),(390,844),(1366,768),(844,390)]:
+            with self.subTest(w=w,h=h):
+                c=self.context(w,h);p=self.page(c);self.ready(p);self.explore(p)
+                for page in (p,self.page(c,'istasyonlar.html'),self.page(c,'rehberler/Kocaeli-Derince.html')):
+                    page.wait_for_selector('.row,.card')
+                    self.assertTrue(page.evaluate('document.documentElement.scrollWidth<=innerWidth'))
+                    page.locator('#temaBtn,#atlasTemaBtn').first.click()
+                    self.assertTrue(page.evaluate('document.documentElement.scrollWidth<=innerWidth'))
+
+if __name__=='__main__':unittest.main()

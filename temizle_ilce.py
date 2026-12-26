@@ -1,84 +1,101 @@
 #!/usr/bin/env python3
-"""İstasyon dosyalarındaki il ve ilçe adlarını resmi il/ilçe listesine göre düzeltir, boş il/ilçeleri en yakın istasyondan tamamlar, aynı şarj ağının aynı noktadaki tekrar kayıtlarını teke indirir ve yakıt/şarj dosyalarını ayrı yazar.
-Kullanım: python3 temizle_ilce.py giris.json ilce.json il.json istasyonlar_yakit.json istasyonlar_sarj.json
-(ilce.json / il.json: github.com/cosmohacker/turkiye-iller-ve-ilceler-json)"""
-import json,sys,collections,re,math
+# -*- coding: utf-8 -*-
+"""İl/ilçe adlarını verilen sözlüğe göre güvenli normalize et.
+Konumu başka ilden veya en yakın istasyondan tahmin etmez. Belirsiz kayıtlar
+ve ortak konumlar inceleme JSON'una gerekçeleriyle yazılır; kaynak silinmez.
+"""
+import argparse
+import collections
+import json
+import math
+import re
+from pathlib import Path
+
+TAKMA={'eyup':'eyupsultan','dogubeyazit':'dogubayazit','s karahisar':'sebinkarahisar',
+       'm kemalpasa':'mustafakemalpasa','s kochisar':'sereflikochisar',
+       'konyaeregli':'eregli','ondokuzmayis':'ondokuz mayis','mayis':'ondokuz mayis'}
+
 def fold(s):
     s=str(s or '').replace('İ','i').replace('I','i').replace('ı','i').lower()
-    s=s.translate(str.maketrans('çğöşü','cgosu'))
-    return re.sub(r'[^a-z0-9]+',' ',s).strip()
-def km(a,b,c,d):
-    r=math.pi/180;dl=(c-a)*r;dg=(d-b)*r
-    h=math.sin(dl/2)**2+math.cos(a*r)*math.cos(c*r)*math.sin(dg/2)**2
-    return 12742*math.asin(math.sqrt(h))
-def phpmyadmin(p):
-    for o in json.load(open(p,encoding='utf-8')):
-        if o.get('type')=='table': return o['data']
-src,ilcep,ilp,out_yakit,out_sarj=sys.argv[1:6]
-TAKMA={'eyup':'eyupsultan','dogubeyazit':'dogubayazit','s karahisar':'sebinkarahisar','m kemalpasa':'mustafakemalpasa','s kochisar':'sereflikochisar','konyaeregli':'eregli','ondokuzmayis':'ondokuz mayis','mayis':'ondokuz mayis'}
-iller={x['id']:x['name'] for x in phpmyadmin(ilp)}
-il_resmi={fold(v):v for v in iller.values()}
-sozluk=collections.defaultdict(dict)
-for x in phpmyadmin(ilcep): sozluk[fold(iller[x['il_id']])][fold(x['name'])]=x['name']
-d=json.load(open(src,encoding='utf-8'))
-sayac=collections.Counter();bulunamayan=collections.Counter()
-for x in d:
-    x['n']=re.sub(r'^XXX+\s*-\s*','',str(x.get('n') or ''),flags=re.I).strip()
-    ilf=fold(x.get('il') or '')
-    if ilf in il_resmi: x['il']=il_resmi[ilf]
-    ham=x.get('ic') or '';sz=sozluk.get(ilf,{})
-    k=fold(re.sub(r'\(.*?\)','',ham))
-    if not k: x['ic']='';sayac['bos']+=1;continue
-    k=TAKMA.get(k,k)
-    if k==ilf: x['ic']='MERKEZ';sayac['merkez']+=1;continue
-    t=k.split()
-    if ilf and len(t)>1 and ' '.join(t[-len(ilf.split()):])==ilf: t=t[:-len(ilf.split())]
-    if ilf and len(t)>1 and ' '.join(t[:len(ilf.split())])==ilf: t=t[len(ilf.split()):]
-    bulundu=None
-    for n in range(len(t),0,-1):
-        for i in range(len(t)-n+1):
-            g=' '.join(t[i:i+n])
-            if g in sz: bulundu=sz[g];break
-        if bulundu:break
-    if not bulundu and 'merkez' in t: bulundu='MERKEZ'
-    if bulundu: x['ic']=bulundu;sayac['eslesti']+=1
-    else: x['ic']='';sayac['bulunamadi']+=1;bulunamayan[(x.get('il',''),ham)]+=1
-gor=set();yeni=[]
-for x in d:
-    if x.get('tur')=='sarj':
-        k=(x['m'],round(x['e'],4),round(x['b'],4))
-        if k in gor: sayac['tekrar_silindi']+=1;continue
-        gor.add(k)
-    yeni.append(x)
-d=yeni
-kutu={}
-for x in d:
-    if x.get('tur')=='yakit' and x.get('il'):
-        b=kutu.setdefault(x['il'],[99,99,0,0]);b[0]=min(b[0],x['e']);b[1]=min(b[1],x['b']);b[2]=max(b[2],x['e']);b[3]=max(b[3],x['b'])
-ilsay=collections.defaultdict(set)
-for x in d:
-    if x.get('tur')=='sarj': ilsay[(round(x['e'],5),round(x['b'],5))].add(x.get('il',''))
-M=0.4;yeni=[]
-for x in d:
-    if x.get('tur')=='sarj':
-        b=kutu.get(x.get('il',''))
-        if len(ilsay[(round(x['e'],5),round(x['b'],5))])>=3 or (b and not(b[0]-M<=x['e']<=b[2]+M and b[1]-M<=x['b']<=b[3]+M)):
-            sayac['supheli_koordinat_silindi']+=1;continue
-    yeni.append(x)
-d=yeni
-# Boş il/ilçeleri en yakın bilinen istasyondan tamamla
-bilinen=[x for x in d if x.get('il') and x.get('ic')]
-il_bilinen=collections.defaultdict(list)
-for x in bilinen: il_bilinen[x['il']].append(x)
-for x in d:
-    if not x.get('il'):
-        en_yakin=min(bilinen,key=lambda k:km(x['e'],x['b'],k['e'],k['b']))
-        x['il']=en_yakin['il'];x['ic']=en_yakin['ic'];sayac['il_tamamlandi']+=1
-    elif not x.get('ic'):
-        aday=il_bilinen.get(x['il']) or bilinen
-        x['ic']=min(aday,key=lambda k:km(x['e'],x['b'],k['e'],k['b']))['ic'];sayac['ic_tamamlandi']+=1
-yakit=[x for x in d if x.get('tur')=='yakit']
-sarj=[x for x in d if x.get('tur')=='sarj']
-json.dump(yakit,open(out_yakit,'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
-json.dump(sarj,open(out_sarj,'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
-print(dict(sayac));print('eşleşmeyenler (ilk 40):',bulunamayan.most_common(40))
+    return re.sub(r'[^a-z0-9]+',' ',s.translate(str.maketrans('çğöşü','cgosu'))).strip()
+
+def phpmyadmin(path):
+    for obj in json.loads(path.read_text(encoding='utf8')):
+        if obj.get('type')=='table':return obj['data']
+    raise ValueError('İl/ilçe sözlüğü tablosu yok')
+
+def hazirla(rows,iller,ilceler):
+    il_resmi={fold(v):v for v in iller.values()}
+    sozluk=collections.defaultdict(dict)
+    for x in ilceler:
+        sozluk[fold(iller[x['il_id']])][fold(x['name'])]=x['name']
+    result={'yakit':[],'sarj':[]}
+    review=[]
+    groups=collections.defaultdict(list)
+    networks=collections.defaultdict(list)
+    def not_et(i,reason,source,retained):
+        review.append({'index':i,'reason':reason,'retained':retained,'record':source})
+    for i,source in enumerate(rows):
+        x=dict(source)
+        if x.get('tur') not in result:
+            not_et(i,'gecersiz_tur',source,False);continue
+        if any(not isinstance(x.get(k),(int,float)) or isinstance(x.get(k),bool) or not math.isfinite(x[k])
+               for k in ('e','b')) or not(-90<=x['e']<=90 and -180<=x['b']<=180):
+            not_et(i,'gecersiz_koordinat',source,False);continue
+        ilf=fold(x.get('il'))
+        if ilf not in il_resmi:
+            not_et(i,'il_dogrulanamadi',source,False);continue
+        sz=sozluk[ilf]
+        k=fold(re.sub(r'\(.*?\)','',str(x.get('ic') or '')))
+        # Yalnız sözlükte gerçekten bulunan adayları kabul et. İl adını
+        # kaldırırken de tüm kalan dizinin bir ilçe adı olması şart.
+        variants=[k]
+        if k==ilf: variants.append('merkez')
+        if k.startswith(ilf+' '):variants.append(k[len(ilf)+1:])
+        if k.endswith(' '+ilf):variants.append(k[:-(len(ilf)+1)])
+        # Tam ilçe adı varsa öncelikli; iki olası ilçe eşleştirmesi olursa incele.
+        found={sz[key] for v in variants for key in [v,TAKMA.get(v,v)] if key in sz}
+        if len(found)!=1:
+            not_et(i,'ilce_dogrulanamadi',source,False);continue
+        x['il']=il_resmi[ilf];x['ic']=next(iter(found))
+        x['n']=re.sub(r'^XXX+\s*-\s*','',str(x.get('n') or ''),flags=re.I).strip()
+        if not x['n'] or not isinstance(x.get('m'),str) or not x['m'].strip() or not isinstance(x.get('f'),list):
+            not_et(i,'gecersiz_kayit',source,False);continue
+        result[x['tur']].append(x)
+        groups[(x['e'],x['b'])].append((i,source,x))
+        if x['tur']=='sarj':
+            networks[(x['m'],round(x['e'],4),round(x['b'],4))].append((i,source,x))
+    for items in groups.values():
+        if len({(r['il'],r['ic']) for _,_,r in items})>1:
+            for i,source,_ in items:not_et(i,'celiskili_il_ilce',source,True)
+    for items in networks.values():
+        if len(items)>1:
+            # Ayrı soketler, güçler ve işletmeler aynı konumu paylaşabilir.
+            # Kimlik teyidi olmadığından hiçbiri otomatik silinmez.
+            for i,source,_ in items:not_et(i,'ayni_ag_yakin_koordinat',source,True)
+    # Son çıktı çiftlerinin sözlüğe ait olduğunu yeniden doğrula.
+    for rs in result.values():
+        for row in rs:
+            assert row['ic'] in sozluk[fold(row['il'])].values()
+    return result,review
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    for name in ('giris','ilce','il','yakit','sarj'):
+        parser.add_argument(name,type=Path)
+    parser.add_argument('--review',type=Path,required=True)
+    args=parser.parse_args()
+    sources={args.giris.resolve(),args.ilce.resolve(),args.il.resolve()}
+    outputs=[args.yakit.resolve(),args.sarj.resolve(),args.review.resolve()]
+    if len(set(outputs))!=3 or sources.intersection(outputs) or any(p.exists() for p in outputs):
+        parser.error('Üç farklı yeni çıktı dosyası gerekli; mevcut dosya değiştirilemez.')
+    rows=json.loads(args.giris.read_text(encoding='utf8'))
+    iller={x['id']:x['name'] for x in phpmyadmin(args.il)}
+    result,review=hazirla(rows,iller,phpmyadmin(args.ilce))
+    for path,obj in zip(outputs,[result['yakit'],result['sarj'],review]):
+        with path.open('x',encoding='utf8',newline='\n') as f:
+            json.dump(obj,f,ensure_ascii=False,separators=(',',':'))
+    print('Yazılan:',len(result['yakit']),len(result['sarj']),'İnceleme:',len(review))
+
+if __name__=='__main__':
+    main()

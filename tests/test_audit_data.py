@@ -1,0 +1,96 @@
+# -*- coding: utf-8 -*-
+import collections
+import hashlib
+import json
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT))
+from konum_inceleme import render, incele, keys
+from temizle_ilce import hazirla
+
+class AuditData(unittest.TestCase):
+    def test_data_schema_and_review(self):
+        ds={t:json.loads((ROOT/f'istasyonlar_{t}.json').read_text(encoding='utf8')) for t in ('yakit','sarj')}
+        self.assertEqual([len(ds[t]) for t in ds],[8461,8536])
+        for tur,rows in ds.items():
+            for r in rows:
+                self.assertEqual(r['tur'],tur)
+                self.assertTrue(all(isinstance(r[k],str) and r[k].strip() for k in ('m','n','il','ic')))
+                self.assertTrue(36<=r['e']<=43 and 25<=r['b']<=45)
+                self.assertIsInstance(r['f'],list)
+        outputs,summary=render(ROOT)
+        self.assertEqual(summary,{'groups':58,'records':186,'multiProvince':9})
+        for name,s in outputs.items():self.assertEqual((ROOT/name).read_text(encoding='utf8'),s)
+        risk=set(keys(incele(ds['yakit'],ds['sarj'])))
+        self.assertEqual(sum(f"{round(r['e']*100000)}:{round(r['b']*100000)}" in risk for r in ds['yakit']+ds['sarj']),186)
+
+    def test_no_cross_province_and_sockets_preserved(self):
+        a={'tur':'sarj','m':'Test','n':'A','il':'Ankara','ic':'Çankaya','e':39.9,'b':32.8,'f':['ac'],'kw':22}
+        b={**a,'f':['dc'],'kw':180}
+        c={**a,'tur':'yakit','il':'İzmir','ic':'','m':'OP'}
+        d={**c,'ic':'Çankaya'}
+        e={**c,'il':'Geçersiz','ic':'Merkez'}
+        iller={'1':'Ankara','2':'İzmir'}
+        ilceler=[{'il_id':'1','name':'Çankaya'},{'il_id':'2','name':'Konak'}]
+        for inp in ([a,b,c,d,e],[b,a,e,d,c]):
+            out,review=hazirla(inp,iller,ilceler)
+            self.assertEqual(out['yakit'],[])
+            self.assertEqual(sorted(r['kw'] for r in out['sarj']),[22,180])
+            self.assertEqual({tuple(r['f']) for r in out['sarj']},{('ac',),('dc',)})
+            self.assertEqual(sum(not r['retained'] for r in review),3)
+            self.assertEqual(sum(r['reason']=='ayni_ag_yakin_koordinat' for r in review),2)
+        self.assertEqual(a['ic'],'Çankaya')  # no input mutation
+
+    def test_review_links_not_published(self):
+        rows=[json.loads((ROOT/f'istasyonlar_{t}.json').read_text(encoding='utf8')) for t in ('yakit','sarj')]
+        risk=set(keys(incele(*rows)))
+        n=0
+        url_re=re.compile(r'destination=(-?[0-9.]+),(-?[0-9.]+)')
+        for path in (ROOT/'rehberler').glob('*.html'):
+            s=path.read_text(encoding='utf8')
+            if path.name=='index.html':continue
+            n+=1
+            self.assertIn('../istasyon-konum.js',s)
+            for a,b in url_re.findall(s):
+                self.assertNotIn(f'{round(float(a)*100000)}:{round(float(b)*100000)}',risk,path.name)
+        self.assertEqual(n,981)
+
+    def test_temporary_generation_and_no_overwrite(self):
+        with tempfile.TemporaryDirectory() as td:
+            target=Path(td)/'new'
+            args=[sys.executable,'-B',str(ROOT/'rehber_uret.py'),'--output-dir',str(target),'--source-date','2026-12-09','--generated-date','2026-12-26']
+            r=subprocess.run(args,cwd=ROOT,capture_output=True)
+            self.assertEqual(r.returncode,0,r.stderr.decode(errors='replace'))
+            gen={p.name for p in (target/'rehberler').glob('*.html')}
+            current={p.name for p in (ROOT/'rehberler').glob('*.html')}
+            self.assertEqual(gen,current)
+            self.assertEqual(len(gen),982)
+            for n in gen:
+                self.assertEqual((target/'rehberler'/n).read_text(encoding='utf8'),(ROOT/'rehberler'/n).read_text(encoding='utf8'),n)
+            for name in ('sitemap.xml','robots.txt','rehberler/dizin.json'):
+                self.assertEqual((target/name).read_text(encoding='utf8'),(ROOT/name).read_text(encoding='utf8'))
+            r=subprocess.run(args,cwd=ROOT,capture_output=True)
+            self.assertNotEqual(r.returncode,0)
+            self.assertTrue((target/'rehberler'/'Kocaeli-Derince.html').is_file())
+
+    def test_inline_script_syntax(self):
+        with tempfile.TemporaryDirectory() as td:
+            for html in ('index.html','istasyonlar.html','hakkinda.html'):
+                text=(ROOT/html).read_text(encoding='utf8')
+                scripts=re.findall(r'<script(?:\s[^>]*)?>(.*?)</script>',text,re.S)
+                for i,js in enumerate(scripts):
+                    if not js.strip():continue
+                    target=Path(td)/f'{html}-{i}.js';target.write_text(js,encoding='utf8')
+                    r=subprocess.run(['node','--check',str(target)],capture_output=True)
+                    self.assertEqual(r.returncode,0,r.stderr.decode(errors='replace'))
+            for file in ('sw.js','rehberler/rehber.js','istasyon-konum.js','istasyon-veri.js','istasyon-veri-ozeti.js'):
+                r=subprocess.run(['node','--check',str(ROOT/file)],capture_output=True)
+                self.assertEqual(r.returncode,0,r.stderr.decode(errors='replace'))
+
+if __name__=='__main__':unittest.main()
