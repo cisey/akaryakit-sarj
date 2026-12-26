@@ -28,7 +28,22 @@ class AuditData(unittest.TestCase):
         self.assertEqual(summary,{'groups':58,'records':186,'multiProvince':9})
         for name,s in outputs.items():self.assertEqual((ROOT/name).read_text(encoding='utf8'),s)
         risk=set(keys(incele(ds['yakit'],ds['sarj'])))
-        self.assertEqual(sum(f"{round(r['e']*100000)}:{round(r['b']*100000)}" in risk for r in ds['yakit']+ds['sarj']),186)
+        self.assertEqual(sum(f"{round(round(r['e'],5)*100000)}:{round(round(r['b'],5)*100000)}" in risk for r in ds['yakit']+ds['sarj']),186)
+
+    def test_python_javascript_review_key_agreement(self):
+        rows=[json.loads((ROOT/f'istasyonlar_{t}.json').read_text(encoding='utf8')) for t in ('yakit','sarj')]
+        bad=incele(*rows)
+        raw=[(r['e'],r['b']) for r in rows[0]+rows[1]]
+        rounded=[(round(a,5),round(b,5)) for a,b in raw]
+        expected=[i for i,p in enumerate(raw) if p in bad]
+        guide_bad={tuple(round(v,5) for v in p) for p in bad}
+        expected_guide=[i for i,p in enumerate(rounded) if p in guide_bad]
+        js="""require('./istasyon-konum.js');const {raw,guide}=JSON.parse(require('fs').readFileSync(0,'utf8'));const ids=(d,g)=>d.flatMap(([a,b],i)=>globalThis.istasyonKonumuIncele(a,b,g)?[i]:[]);console.log(JSON.stringify([ids(raw,false),ids(guide,true)]));"""
+        r=subprocess.run(['node','-e',js],cwd=ROOT,input=json.dumps({'raw':raw,'guide':rounded}).encode('utf8'),capture_output=True)
+        self.assertEqual(r.returncode,0,r.stderr.decode(errors='replace'))
+        self.assertEqual(json.loads(r.stdout),[expected,expected_guide])
+        self.assertEqual(len(expected),186)
+        self.assertEqual(len(expected_guide),186)
 
     def test_no_cross_province_and_sockets_preserved(self):
         a={'tur':'sarj','m':'Test','n':'A','il':'Ankara','ic':'Çankaya','e':39.9,'b':32.8,'f':['ac'],'kw':22}

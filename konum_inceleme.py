@@ -24,7 +24,7 @@ def incele(fuel, charge):
 def keys(bad):
     # Rehberler koordinatları 5 basamakta gösterir; tam kaynak ve rehber
     # koordinatlarının ikisini de aynı güvenli anahtar uzayında tut.
-    return sorted({f'{round(a*100000)}:{round(b*100000)}' for a,b in bad})
+    return sorted({f'{round(round(a,5)*100000)}:{round(round(b,5)*100000)}' for a,b in bad})
 
 def render(root=ROOT):
     data = {t:(root/f'istasyonlar_{t}.json').read_bytes() for t in ('yakit','sarj')}
@@ -35,8 +35,10 @@ def render(root=ROOT):
     src = {
         'istasyon-konum.js':
             '// konum_inceleme.py ile üretildi; elle değiştirmeyin. Resmî konum doğrulaması değildir.\n'
-            '(() => {\n  const anahtarlar=new Set('+json.dumps(keys(bad),separators=(',',':'))+');\n'
-            '  globalThis.istasyonKonumuIncele=(a,b)=>!Number.isFinite(a)||!Number.isFinite(b)||anahtarlar.has(Math.round(a*100000)+":"+Math.round(b*100000));\n})();\n',
+            '(() => {\n  const key=(a,b)=>a+":"+b;\n'
+            '  const tam=new Set('+json.dumps(sorted(bad),separators=(',',':'))+'.map(([a,b])=>key(a,b)));\n'
+            '  const rehber=new Set('+json.dumps(sorted({(round(a,5),round(b,5)) for a,b in bad}),separators=(',',':'))+'.map(([a,b])=>key(a,b)));\n'
+            '  globalThis.istasyonKonumuIncele=(a,b,yuvarlanmis=false)=>!Number.isFinite(a)||!Number.isFinite(b)||(yuvarlanmis?rehber:tam).has(key(a,b));\n})();\n',
         'istasyon-veri-ozeti.js':
             '// konum_inceleme.py ile üretildi; veri ve konum inceleme haritası aynı sürüm.\n'
             'globalThis.istasyonVeriOzeti='+json.dumps({t:{'sha256':hashlib.sha256(raw).hexdigest(),'count':len(records[t])} for t,raw in data.items()},separators=(',',':'))+';\n',
