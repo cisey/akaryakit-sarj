@@ -4,6 +4,10 @@ Türkiye'deki **16.997 akaryakıt ve elektrikli araç şarj istasyonunu** (**8.4
 
 🌐 **Canlı site:** [https://cisey.github.io/akaryakit-sarj/](https://cisey.github.io/akaryakit-sarj/)
 
+## 29 Aralık 2026 · Seçili filtreler
+
+Ana haritada ve istasyon kartları sayfasında seçili filtreler kaldırılabilir etiket olarak görünür; mevcut temizleme, veri yükleme, konum/rota ve kalıcılık davranışları aynıdır. PWA kabuk önbelleği yenilenir, istasyon verisi değişmez.
+
 ## Ne yapar?
 
 - **Canlı konum takibi:** Konumun sürekli izlenir, liste ilerledikçe kendini günceller.

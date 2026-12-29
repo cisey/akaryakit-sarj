@@ -14,7 +14,8 @@ form,.card{padding:12px;border-radius:12px;gap:8px}.cards{gap:8px}.card h2{font-
 <script src="./atlas-layout.js"></script>
 </head><body class="atlas-station-list"><header><nav><strong>Yakıt ve Şarj Atlası</strong><a href="./">← Ana sayfaya dön</a><button type="button" id="atlasTemaBtn">Tema</button></nav></header><main><section class="intro"><h1>Yolunun üzerindeki duraklar</h1><p>Akaryakıt ve elektrikli şarj istasyonlarını il, ilçe ve marka üzerinden keşfet. Konumunu aç, yol tarifini al.</p></section>
 <form id="filters" role="search"><div class="search"><label for="q">İstasyon veya işletme adı</label><input id="q" type="search" placeholder="İsim, şehir veya ilçe ara…" autocomplete="off"></div><div><label for="city">İl</label><select id="city"><option value="">Tüm iller</option></select></div><div><label for="district">İlçe</label><select id="district" disabled><option value="">Önce il seç</option></select></div><div><label for="type">İstasyon türü</label><select id="type"><option value="">Tümü</option></select></div></form>
-<div class="extra"><div id="brandField"><label for="brand">Marka / şarj ağı</label><select id="brand"><option value="">Tüm markalar</option></select></div><div><label for="sort">Sıralama</label><select id="sort"><option value="name">İsme göre</option></select></div><button id="reset" type="button">Filtreleri temizle</button></div>
+<div class="extra"><div id="brandField"><label for="brand">Marka / şarj ağı</label><select id="brand"><option value="">Tüm markalar</option></select></div><div><label for="sort">Sıralama</label><select id="sort"><option value="name">İsme göre</option></select></div><button id="reset" type="button">Sıfırla</button></div>
+<div id="activeFilters" class="atlas-active-filters" role="group" aria-label="Seçili filtreler" hidden></div>
 <div class="summary" id="resultsTop"><strong id="count" role="status" aria-live="polite">Veriler yükleniyor…</strong><span id="range"></span></div><div id="cards" class="cards"></div><div id="empty" hidden>Bu filtrelerle sonuç bulunamadı. Aramanı değiştirebilir veya filtreleri temizleyebilirsin.</div><button id="retry" type="button" hidden>Yeniden dene</button><nav class="pagination" id="pagination" aria-label="Sonuç sayfaları" hidden><button id="prev" type="button">← Önceki</button><span id="page"></span><button id="next" type="button">Sonraki →</button></nav><noscript><p>Filtreleri ve kartları görüntülemek için JavaScript’i etkinleştirin.</p></noscript></main><footer>İstasyon bilgileri mevcut Yakıt ve Şarj Atlası veri setinden alınır. Şarj gücü, bilgisi bulunan istasyonlarda gösterilir.
 <p data-atlas-footer-links style="margin:.65rem 0 0;line-height:1.6;text-align:center;font-size:.82rem"><a href="https://cisey.github.io/" style="color:inherit;text-decoration:underline;text-underline-offset:.15em">Tüm projeler</a> <span aria-hidden="true">·</span> <a href="https://github.com/cisey/akaryakit-sarj" style="color:inherit;text-decoration:underline;text-underline-offset:.15em">GitHub</a></p>
 </footer>
@@ -39,7 +40,17 @@ function brands(){
  options('brand',rows.filter(r=>!type||r.type===type).map(r=>r.brand),'Tüm markalar');
  if([...$('brand').options].some(o=>o.value===selected))$('brand').value=selected;
 }
+function renderChips(){
+ const box=$('activeFilters');box.replaceChildren();
+ for(const id of ['q','city','district','type','brand']){
+  const e=$(id);if(!e.value.trim())continue;
+  const label=id==='q'?'Ara: '+e.value.trim():e.selectedOptions[0]?.textContent||e.value;
+  const b=document.createElement('button');b.type='button';b.className='atlas-filter-chip';b.textContent=label+' ×';b.setAttribute('aria-label',label+' filtresini kaldır');b.onclick=()=>{e.value='';e.dispatchEvent(new Event(id==='q'?'input':'change'));if(!e.disabled)e.focus({preventScroll:true});else $('city').focus()};box.append(b);
+ }
+ box.hidden=!box.childElementCount;
+}
 function render(){
+ renderChips();
  const terms=fold($('q').value).trim().split(/\s+/).filter(Boolean);
  const list=rows.filter(r=>(!$('city').value||r.city===$('city').value)&&(!$('district').value||r.district===$('district').value)&&(!$('type').value||r.type===$('type').value)&&(!$('brand').value||r.brand===$('brand').value)&&terms.every(t=>r.search.includes(t)));
  list.sort((a,b)=>order.compare(a.name,b.name));

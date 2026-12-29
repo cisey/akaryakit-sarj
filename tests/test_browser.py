@@ -170,7 +170,7 @@ class FuelBrowser(unittest.TestCase):
         p.evaluate("async()=>{const r=await navigator.serviceWorker.ready;await r.update()}")
         for _ in range(300):
             cache_keys=p.evaluate('caches.keys()')
-            if 'akaryakit-sarj-v14' in cache_keys and 'akaryakit-sarj-v11' not in cache_keys:break
+            if 'akaryakit-sarj-v15' in cache_keys and 'akaryakit-sarj-v11' not in cache_keys:break
             p.wait_for_timeout(100)
         else:self.fail('New worker did not activate: '+str(cache_keys))
         self.assertTrue(p.evaluate("async()=>!!(await(await caches.open('akaryakit-sarj-data-v1')).match(new URL('istasyonlar_sarj.json',location.href).href))"))
@@ -219,6 +219,20 @@ class FuelBrowser(unittest.TestCase):
         p.reload(wait_until='domcontentloaded');self.ready(p,'sarj');self.explore(p);self.filters(p)
         self.assertEqual(p.evaluate('S.tur'),'hepsi');self.assertEqual(p.evaluate('BR[S.ag][0].toLowerCase()'),'zes')
         self.assertTrue(p.evaluate('S.markalar.has(0)'))
+        p.locator('#aktifFiltreler button').filter(has_text='Opet').click()
+        self.assertFalse(p.evaluate('S.markalar.has(0)'))
+        self.assertEqual(p.evaluate('S.tur'),'hepsi')
+        p.locator('#aktifFiltreler .atlas-filter-reset').click()
+        self.ready(p)
+        self.assertEqual(p.evaluate('S.tur'),'yakit')
+        self.assertFalse(p.locator('#aktifFiltreler').is_visible())
+        cards=self.page(c,'istasyonlar.html?city=ORDU&district=KORGAN')
+        cards.wait_for_selector('.card')
+        cards.locator('#activeFilters button').filter(has_text='KORGAN').click()
+        self.assertEqual(cards.locator('#district').input_value(),'')
+        self.assertEqual(cards.locator('#city').input_value(),'ORDU')
+        cards.locator('#reset').click()
+        self.assertFalse(cards.locator('#activeFilters').is_visible())
 
     def test_09_sparse_route_progress_and_crossing(self):
         c=self.context();p=self.page(c);self.ready(p);self.manual_route(p)
