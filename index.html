@@ -145,6 +145,7 @@ html:not([data-tema="light"]) #map .leaflet-tile-pane{filter:grayscale(85%) inve
   </div>
   <div class="yon" id="yonBilgi"></div>
   <button class="pill" id="filtreBtn" style="margin-bottom:10px">⚙️ Filtreler</button>
+  <div id="aktifFiltreler" class="atlas-active-filters" role="group" aria-label="Seçili filtreler" hidden></div>
   <div id="filtreKutu" style="display:none">
   <button class="pill" id="temizleBtn" style="margin-bottom:8px">✕ Filtreleri temizle</button>
   <div class="chips" id="turChips"><button data-t="hepsi">Hepsi</button><button data-t="yakit">⛽ Akaryakıt</button><button data-t="sarj">⚡ Şarj istasyonları</button></div>
@@ -307,6 +308,22 @@ function turVerisiIleYenile(){
 function temizle(){S.agAd='';$('kAra').value='';$('kIl').value='';ilceDoldur();S.markalar.clear();S.oz=0;S.cap=15;S.tur='yakit';S.ag=-1;$('agSel').value='-1';S.adet=30;kaydet();turVerisiIleYenile()}
 $('temizleBtn').onclick=temizle;
 $('filtreBtn').onclick=()=>{const k=$('filtreKutu');k.style.display=k.style.display==='none'?'':'none'};
+function aktifFiltreleriYaz(){
+  const box=$('aktifFiltreler');box.replaceChildren();
+  const ekle=(label,remove,reset=false)=>{const b=document.createElement('button');b.type='button';b.className=reset?'atlas-filter-reset':'atlas-filter-chip';b.textContent=label+(reset?'':' ×');b.setAttribute('aria-label',reset?'Tüm seçili filtreleri sıfırla':label+' filtresini kaldır');b.onclick=()=>{remove();$('filtreBtn').focus({preventScroll:true})};box.append(b)};
+  if(S.mod==='kesfet'){
+    if($('kAra').value.trim())ekle('Ara: '+$('kAra').value.trim(),()=>{$('kAra').value='';$('kAra').dispatchEvent(new Event('input'))});
+    if($('kIl').value)ekle($('kIl').selectedOptions[0].textContent,()=>{$('kIl').value='';$('kIl').onchange()});
+    if($('kIlce').value)ekle($('kIlce').selectedOptions[0].textContent,()=>{$('kIlce').value='';$('kIlce').onchange()});
+  }
+  if(S.tur!=='yakit')ekle(S.tur==='sarj'?'Şarj istasyonları':'Tüm istasyonlar',()=>document.querySelector('#turChips [data-t=yakit]').click());
+  if(akaryakitMarkasiAktif())for(const i of S.markalar)if(BR[i])ekle(BR[i][0],()=>document.querySelector('#markaChips [data-b="'+i+'"]').click());
+  if(S.tur!=='yakit'&&S.ag>=0&&BR[S.ag])ekle(BR[S.ag][0],()=>{$('agSel').value='-1';$('agSel').onchange()});
+  for(const b of document.querySelectorAll('#ozChips button'))if(S.oz&+b.dataset.o)ekle(b.textContent.trim(),()=>b.click());
+  if(S.cap!==15)ekle(S.cap>=9999?'Tüm mesafeler':S.cap+' km',()=>document.querySelector('#capChips [data-c="15"]').click());
+  if(box.childElementCount)ekle('Sıfırla',temizle,true);
+  box.hidden=!box.childElementCount;
+}
 function chipYaz(){
   $('sarjNot').style.display=S.tur==='yakit'?'none':'';
   const n=(akaryakitMarkasiAktif()?S.markalar.size:0)+[1,2,4,8,16,32].filter(b=>S.oz&b).length+(S.cap!==15?1:0)+(S.tur!=='yakit'?1:0)+(S.ag>=0?1:0);
@@ -316,6 +333,7 @@ function chipYaz(){
   $('agSel').style.display=S.tur==='yakit'?'none':'';$('markaChips').style.display=S.tur==='sarj'?'none':'';
   document.querySelectorAll('#ozChips button').forEach(b=>{const o=+b.dataset.o;b.classList.toggle('on',!!(S.oz&o));b.style.display=(S.tur==='yakit'&&o>=16)||(S.tur==='sarj'&&(o===1||o===4||o===8))?'none':''});
   document.querySelectorAll('#capChips button').forEach(b=>b.classList.toggle('on',+b.dataset.c===S.cap));
+  aktifFiltreleriYaz();
 }
 $('turChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.tur=b.dataset.t;if(S.tur==='yakit'){S.ag=-1;S.agAd='';$('agSel').value='-1';S.oz&=~(16|32)}if(S.tur==='sarj')S.oz&=~(1|4|8);S.adet=30;kaydet();chipYaz();turVerisiIleYenile()};
 $('agSel').onchange=()=>{S.ag=+$('agSel').value;S.agAd='';S.adet=30;kaydet();chipYaz();ciz()};

@@ -121,3 +121,10 @@ html[data-atlas-layout="mobile"] body.atlas-station-list form .search{grid-colum
 .atlas-konum-uyari{display:inline-block;color:#fbbf24;font-size:12px;font-weight:700;overflow-wrap:anywhere}
 html[data-tema="light"] .atlas-konum-uyari{color:#92400e}
 .atlas-map-marker span{display:block;width:14px;height:14px;border:2px solid white;border-radius:50%;box-shadow:0 1px 4px #3338}
+
+/* Existing filter values; same accessible compact summary on both station views. */
+.atlas-active-filters:not([hidden]){display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:5px 0 8px;min-width:0}
+.atlas-filter-chip,.atlas-filter-reset{font:inherit;font-size:12px;min-height:44px;max-width:100%;overflow-wrap:anywhere;border-radius:22px;padding:5px 10px;cursor:pointer}
+.atlas-filter-chip{background:var(--atlas-card2,var(--card2));color:var(--atlas-accent,var(--accent));border:1px solid var(--atlas-accent,var(--accent))}
+.atlas-filter-reset{background:var(--atlas-panel,var(--card));color:var(--atlas-muted,var(--muted));border:1px solid var(--atlas-line,var(--line))}
+.atlas-filter-chip:focus-visible,.atlas-filter-reset:focus-visible{outline:3px solid var(--atlas-accent,var(--accent));outline-offset:2px}
