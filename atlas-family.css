@@ -169,3 +169,15 @@ body > .fuel-atlas-header{box-sizing:border-box;position:relative;display:flex;a
 
 body.fuel-guide-page > .fuel-atlas-header{margin:-12px -12px 12px;width:calc(100% + 24px)}
 @media(min-width:1024px){body.fuel-guide-page > .fuel-atlas-header{margin:4px 12px 12px;width:calc(100% - 24px)}}
+
+/* Shared footer uses the actual Türkiye Atlas rhythm and link hierarchy. */
+html[data-atlas-layout] body > footer.fuel-source-footer{box-sizing:border-box;max-width:none;width:calc(100% - 16px);margin:22px 8px 4px;padding:14px 0 4px;text-align:center;font-family:var(--atlas-font);font-size:11.84px;line-height:1.6;color:var(--atlas-muted);border-top:1px solid var(--atlas-line);background:transparent}
+html[data-atlas-layout] body > footer.fuel-source-footer p{font-size:inherit;line-height:inherit;margin:0 0 4px;padding:0}
+html[data-atlas-layout] body > footer.fuel-source-footer a{color:var(--atlas-muted);font-size:inherit;font-weight:400;text-decoration:underline;text-underline-offset:.15em}
+html[data-atlas-layout] body > footer.fuel-source-footer .personal-site{color:var(--atlas-accent);font-weight:600}
+html[data-atlas-layout] body.fuel-guide-page > footer.fuel-source-footer{width:calc(100% + 8px);margin-inline:-4px}
+@media(min-width:1024px){html[data-atlas-layout] body > footer.fuel-source-footer{width:calc(100% - 48px);margin-inline:24px}html[data-atlas-layout] body.fuel-guide-page > footer.fuel-source-footer{width:calc(100% - 24px);margin-inline:12px}}
+html[data-atlas-layout] body > footer.fuel-source-footer .atlas-layout-switch{margin:10px auto 0;padding:0;gap:8px;line-height:1.6;font-size:inherit}
+.fuel-install-area{margin-top:auto;padding-top:12px;border-top:1px solid var(--atlas-line)}
+.fuel-install-action{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--atlas-line);border-radius:10px;text-align:left;font:600 14px/1.3 var(--atlas-font);background:var(--atlas-panel);color:var(--atlas-accent);cursor:pointer}
+.fuel-install-message{font:400 12px/1.5 var(--atlas-font);color:var(--atlas-muted);margin:8px 0 0}
