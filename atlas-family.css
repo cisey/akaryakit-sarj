@@ -129,6 +129,9 @@ html[data-tema="light"] .atlas-konum-uyari{color:#92400e}
 .atlas-filter-reset{background:var(--atlas-panel,var(--card));color:var(--atlas-muted,var(--muted));border:1px solid var(--atlas-line,var(--line))}
 .atlas-filter-chip:focus-visible,.atlas-filter-reset:focus-visible{outline:3px solid var(--atlas-accent,var(--accent));outline-offset:2px}
 
+/* Actual tap area on both the root app and its guide pages. */
+#openNavBtn,#closeNavBtn{min-width:44px;min-height:44px;width:44px;height:44px;flex:none;border-radius:10px}
+
 /* Shared Atlas links: same order, compact cards and category stripes. */
 .drawer-atlases{display:grid;gap:8px;margin:0 0 2px;padding:0 0 12px;border-bottom:1px solid var(--line)}
 .drawer-atlases h3{font-size:.8rem;color:var(--muted);margin:0 0 4px;font-weight:600}

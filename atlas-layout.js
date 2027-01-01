@@ -7,6 +7,13 @@
   const media = window.matchMedia('(min-width: 768px)');
   let preference = null;
   try { const value = localStorage.getItem(KEY); if (value === 'mobile' || value === 'desktop') preference = value; } catch (_) {}
+  function syncThemeColor() {
+    let meta = document.querySelector('meta[name="theme-color"]');
+    if (!meta) { meta = document.createElement('meta'); meta.name = 'theme-color'; document.head.append(meta); }
+    meta.content = document.documentElement.dataset.tema === 'light' ? '#f4f6f9' : '#121722';
+  }
+  syncThemeColor();
+  new MutationObserver(syncThemeColor).observe(document.documentElement, { attributes: true, attributeFilter: ['data-tema'] });
   function apply() {
     const mode = preference || (media.matches ? 'desktop' : 'mobile');
     const previous = document.documentElement.dataset.atlasLayout;
