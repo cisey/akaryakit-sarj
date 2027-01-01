@@ -533,7 +533,6 @@ def dizin_html_uret(il_ozetleri, toplam_istasyon, toplam_yakit, toplam_sarj, top
   <nav class="top-nav">
     <div class="nav-links">
       <button id="openNavBtn" type="button" class="nav-menu-btn" aria-label="İl ve ilçe menüsü" aria-controls="navDrawer" aria-expanded="false" title="İl ve ilçe sayfaları">☰</button>
-      <a class="back" href="../">← Ana Uygulama</a>
     </div>
     <button type="button" id="temaBtn" class="tema-btn">☀️ Açık</button>
   </nav>

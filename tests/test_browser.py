@@ -317,6 +317,19 @@ class FuelBrowser(unittest.TestCase):
         self.assertEqual(p.evaluate('kesfetHesapla().length'),163)
         p.close()
 
+    def test_00_directory_header_has_no_redundant_back(self):
+        for w in (390,1366):
+            for theme in ('light','dark'):
+                with self.subTest(w=w,theme=theme):
+                    c=self.context(w=w);c.add_init_script(f"localStorage.setItem('tema','{theme}')")
+                    p=self.page(c,'rehberler/');p.locator('.fuel-atlas-header').wait_for();self.assertEqual(p.locator('.top-nav').count(),0)
+                    self.assertEqual(p.locator('.fuel-atlas-header .fuel-header-title').inner_text(),'Yakıt ve Şarj Atlası');self.assertEqual(p.locator('footer a').filter(has_text='Ana Uygulamaya Dön').count(),1)
+                    self.assertTrue(p.locator('footer a').filter(has_text='Ana Uygulamaya Dön').get_attribute('href').endswith('../'))
+                    p.locator('#openNavBtn').click();self.assertEqual(p.locator('#navDrawer .drawer-atlases a').count(),4);self.assertEqual(p.locator('#navDrawer .nav-primary-link').count(),2);p.keyboard.press('Escape')
+                    p.locator('footer a').filter(has_text='Ana Uygulamaya Dön').click();p.wait_for_url(self.url)
+                    p.goto(self.url+'rehberler/Gaziantep.html');p.locator('.fuel-atlas-header').wait_for();self.assertEqual(p.locator('.top-nav a').filter(has_text='Ana Uygulama').count(),1);self.assertEqual(p.evaluate('document.documentElement.scrollWidth'),w)
+                    c.close();self.contexts.remove(c)
+
     def test_00_root_secondary_links_simplified(self):
         c=self.context();p=self.page(c);self.ready(p)
         self.assertEqual(p.locator('.kap a.pill').filter(has_text='Ana sayfa').count(),0)

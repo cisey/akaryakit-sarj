@@ -104,7 +104,7 @@
     renderTheme(); new MutationObserver(renderTheme).observe(document.documentElement, {attributes:true,attributeFilter:['data-tema']});
     header.append(menu,title,theme); document.body.prepend(header);
     if (root) root.remove();
-    if (guide) { document.body.classList.add('fuel-guide-page'); guide.classList.add('fuel-secondary-nav'); }
+    if (guide) { document.body.classList.add('fuel-guide-page'); guide.classList.add('fuel-secondary-nav'); if (!guide.querySelector('a[href],button,input,select')) guide.remove(); }
     if (station) {
       const old = document.querySelector('body > header:not(.fuel-atlas-header)');
       const nav = old?.querySelector('nav'); nav?.querySelector('strong')?.remove();
