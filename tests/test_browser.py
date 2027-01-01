@@ -340,6 +340,30 @@ class FuelBrowser(unittest.TestCase):
                             p.locator('#tabs [data-tab="__MAP__"]').click();self.assertTrue(p.locator('#map').is_visible());p.locator('#tabs [data-tab=""]').click();self.assertTrue(cards.first.is_visible())
                         c.close();self.contexts.remove(c)
 
+    def test_00_preheader_directory_320_baseline_diagnostic(self):
+        # Reconstruct the exact published #16 CSS; all page HTML and JS were unchanged by this PR.
+        baseline=(ROOT/'atlas-family.css').read_text(encoding='utf-8').replace('min-height:53px;padding:3px 8px 4px;background:var(--atlas-panel);border:1px solid var(--atlas-line);border-radius:12px;color:var(--atlas-ink)','min-height:53px;padding:4px 8px;background:var(--atlas-panel);border:1px solid var(--atlas-line);border-top:0;border-radius:0;color:var(--atlas-ink)')
+        baseline=baseline[:baseline.index('\n/* On the narrowest directory view,')]
+        self.assertEqual(hashlib.sha256(baseline.encode()).hexdigest(),'d1d70e7e7046a3a33662291970dd582df47aa6adadd064fc8a04811a3d3e9ef5')
+        for theme in ('light','dark'):
+            c=self.context(w=320);c.add_init_script(f"localStorage.setItem('tema','{theme}')");c.route('**/atlas-family.css',lambda r:r.fulfill(status=200,content_type='text/css',body=baseline))
+            p=self.page(c,'rehberler/');p.locator('.fuel-atlas-header').wait_for();self.assertEqual(p.locator('.fuel-atlas-header').evaluate('e=>getComputedStyle(e).borderRadius'),'0px')
+            info=p.evaluate("""()=>({scrollWidth:document.documentElement.scrollWidth,overflows:[...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.right>innerWidth+1&&getComputedStyle(e).visibility==='visible'}).slice(0,10).map(e=>[e.className,e.getBoundingClientRect().right,e.textContent.trim().slice(0,50)])})""")
+            print('EXACT #16 DIRECTORY BASELINE',theme,info,flush=True);c.close();self.contexts.remove(c)
+
+    def test_00_rounded_header_all_meaningful_pages(self):
+        for w in (320,390,1366):
+            for theme in ('light','dark'):
+                for path in ('','hakkinda.html','istasyonlar.html','rehberler/','rehberler/Gaziantep.html','rehberler/Gaziantep-Nizip.html'):
+                    with self.subTest(w=w,theme=theme,path=path):
+                        c=self.context(w=w);c.add_init_script(f"localStorage.setItem('tema','{theme}')")
+                        p=self.page(c,path);header=p.locator('.fuel-atlas-header');header.wait_for();s=header.evaluate("e=>{const s=getComputedStyle(e);return [s.borderRadius,s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth,s.borderTopColor,s.backgroundColor]}")
+                        self.assertEqual(s,['12px','1px','1px','1px','1px','rgb(203, 213, 225)' if theme=='light' else 'rgb(57, 69, 87)','rgb(255, 255, 255)' if theme=='light' else 'rgb(27, 35, 49)'])
+                        box=header.bounding_box();self.assertEqual(round(box['x']),24 if w==1366 else 0);self.assertEqual(round(box['y']),16 if w==1366 else 0);self.assertEqual(round(box['width']),1318 if w==1366 else w);self.assertEqual(round(box['height']),58 if w==1366 else 53)
+                        m=header.locator('#openNavBtn');b=header.locator('button').last;a=header.locator('.fuel-header-title a');self.assertEqual(round(m.bounding_box()['height']),44);self.assertEqual(round(b.bounding_box()['height']),44);self.assertEqual(round(m.bounding_box()['y']),23 if w==1366 else 4);self.assertEqual(a.evaluate('e=>e.href'),self.url)
+                        self.assertEqual(p.evaluate('document.documentElement.scrollWidth'),w);m.click();self.assertEqual(p.locator('#navDrawer').get_attribute('aria-hidden'),'false');p.keyboard.press('Escape');self.assertEqual(p.locator('#navDrawer').get_attribute('aria-hidden'),'true');b.click();self.assertEqual(p.locator('html').get_attribute('data-tema'),'dark' if theme=='light' else 'light')
+                        a.click();p.wait_for_url(self.url);p.locator('.fuel-atlas-header').wait_for();self.assertEqual(p.evaluate('document.documentElement.scrollWidth'),w);c.close();self.contexts.remove(c)
+
     def test_00_header_title_is_home_link_every_page(self):
         for w in (390,1366):
             for theme in ('light','dark'):

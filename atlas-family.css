@@ -140,7 +140,7 @@ html[data-tema="light"] .atlas-konum-uyari{color:#92400e}
 .drawer-atlases a:hover{background:var(--card2)}
 
 /* Atlas family top brand header (Türkiye Atlas geometry). */
-body > .fuel-atlas-header{box-sizing:border-box;position:relative;display:flex;align-items:center;gap:5px;margin:0;width:100%;min-height:53px;padding:4px 8px;background:var(--atlas-panel);border:1px solid var(--atlas-line);border-top:0;border-radius:0;color:var(--atlas-ink)}
+body > .fuel-atlas-header{box-sizing:border-box;position:relative;display:flex;align-items:center;gap:5px;margin:0;width:100%;min-height:53px;padding:3px 8px 4px;background:var(--atlas-panel);border:1px solid var(--atlas-line);border-radius:12px;color:var(--atlas-ink)}
 .fuel-atlas-header .fuel-header-title{flex:1;min-width:0;overflow-wrap:anywhere;font-size:17px;line-height:1.25;font-weight:700;letter-spacing:0;margin:0}
 .fuel-atlas-header .fuel-header-control{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:1px solid var(--atlas-line);border-radius:11px;background:var(--atlas-panel);color:var(--atlas-ink);font:600 24px/1 var(--atlas-font);cursor:pointer}
 .fuel-atlas-header #openNavBtn{border-radius:11px}
@@ -211,4 +211,12 @@ html[data-atlas-layout="mobile"] :is(#liste .liste,#list .card-group) > .atlas-r
   html[data-atlas-layout="desktop"] :is(#liste .liste,#list .card-group) > :is(.atlas-row-fuel,.atlas-row-charge){border:1px solid var(--atlas-line);border-radius:12px;background:var(--atlas-panel);box-shadow:var(--atlas-shadow)}
   html[data-atlas-layout="desktop"] :is(#liste .liste,#list .card-group) > .atlas-row-fuel{border-inline-start:3px solid var(--atlas-fuel)}
   html[data-atlas-layout="desktop"] :is(#liste .liste,#list .card-group) > .atlas-row-charge{border-inline-start:3px solid var(--atlas-charge)}
+}
+
+/* On the narrowest directory view, allow the long province name and two existing actions to wrap instead of forcing a horizontal viewport. */
+@media(max-width:360px){
+  .il-grid .il-kart{min-width:0}
+  .il-grid .il-kart .il-ust{flex-wrap:wrap;min-width:0}
+  .il-grid .il-kart .il-ust > :first-child{min-width:0;max-width:100%;overflow-wrap:anywhere}
+  .il-grid .il-kart .il-aksiyon{max-width:100%;flex-wrap:wrap}
 }
