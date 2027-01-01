@@ -110,7 +110,6 @@ html:not([data-tema="light"]) #map .leaflet-tile-pane{filter:grayscale(85%) inve
 <script src="./atlas-layout.js"></script>
 </head><body><div class="kap">
 <div class="ust"><div class="ust-sol"><button class="pill nav-menu-btn" id="openNavBtn" type="button" aria-label="İl ve ilçe menüsü" aria-controls="navDrawer" aria-expanded="false" title="Menü ve İl/İlçe Sayfaları">☰</button><h1 style="margin:0">⛽ Yakıt ve Şarj Atlası</h1></div><button class="pill" id="temaBtn" aria-label="Açık temaya geç">☀️</button></div>
-<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><a class="pill" href="https://cisey.github.io/" style="text-decoration:none">← Ana sayfa</a><a class="pill" href="./istasyonlar.html" style="text-decoration:none">İstasyon Kartları</a><a class="pill" href="./rehberler/" style="text-decoration:none">📚 İl / İlçe Sayfaları</a></div>
 <div class="durum" id="durum" role="status">İstasyon listesi yükleniyor…</div>
 
 <div class="kart" id="baslaKart" style="display:none">
@@ -187,6 +186,7 @@ html:not([data-tema="light"]) #map .leaflet-tile-pane{filter:grayscale(85%) inve
         <span>📚 Tüm İl &amp; İlçe Sayfaları</span>
         <small id="navTotalMeta">81 İl →</small>
       </a>
+      <a href="./istasyonlar.html" class="nav-primary-link" data-station-cards><span>İstasyon Kartları</span><small aria-hidden="true">→</small></a>
       <div class="nav-section-label">Modlar</div>
       <div class="nav-quick-grid">
         <button type="button" class="nav-quick-btn" data-nav-mod="yakin">📍 Yakın</button>
@@ -270,6 +270,23 @@ try{
   const yer=JSON.parse(localStorage.getItem(KESFET_YER_KEY)||'null');
   if(yer&&typeof yer.il==='string'&&yer.il.length<=80&&typeof yer.ilce==='string'&&yer.ilce.length<=80)sonKesfetYeri=yer;
 }catch(e){}
+// One-time default migration requested explicitly: repair legacy all-province/all-or-charge startup without erasing other preferences.
+try{
+  const MIGRATION_KEY='akaryakit-sarj-defaults-v2';
+  if(localStorage.getItem(MIGRATION_KEY)!=='1'){
+    if(sonKesfetYeri?.il===''){
+      sonKesfetYeri={il:VARSAYILAN_IL,ilce:''};
+      localStorage.setItem(KESFET_YER_KEY,JSON.stringify(sonKesfetYeri));
+    }
+    if(S.tur!=='yakit'){
+      S.tur='yakit';S.oz&=~(16|32);S.agAd='';
+      const previous=JSON.parse(localStorage.getItem('akaryakit')||'{}');
+      localStorage.setItem('akaryakit',JSON.stringify({...previous,tur:'yakit',oz:S.oz,agAd:''}));
+    }
+    localStorage.setItem(MIGRATION_KEY,'1');
+  }
+}catch(e){}
+// End default migration v2
 if(location.hash.startsWith('#kesfet='))try{derinBaglantiIl=decodeURIComponent(location.hash.slice(8))}catch(e){}
 function kesfetYeriKaydet(hashTemizle=true){
   try{localStorage.setItem(KESFET_YER_KEY,JSON.stringify({il:$('kIl').value,ilce:$('kIlce').value}))}catch(e){}
@@ -325,7 +342,7 @@ function turVerisiIleYenile(){
     veriHata=true;$('baslaKart').style.display='none';$('sonuc').style.display='';ciz();return false;
   });
 }
-function temizle(){S.agAd='';clearTimeout(kesfetZ);$('kAra').value='';S.markalar.clear();S.oz=0;S.cap=15;S.tur='yakit';S.ag=-1;$('agSel').value='-1';S.adet=30;kaydet();turVerisiIleYenile()}
+function temizle(){S.agAd='';clearTimeout(kesfetZ);$('kAra').value='';if(S.mod==='kesfet'&&!$('kIl').value){if(![...$('kIl').options].some(o=>o.value===VARSAYILAN_IL))$('kIl').add(new Option(VARSAYILAN_IL,VARSAYILAN_IL));$('kIl').value=VARSAYILAN_IL;ilceDoldur();kesfetYeriKaydet()}S.markalar.clear();S.oz=0;S.cap=15;S.tur='yakit';S.ag=-1;$('agSel').value='-1';S.adet=30;kaydet();turVerisiIleYenile()}
 $('temizleBtn').onclick=temizle;
 $('filtreBtn').onclick=()=>{const k=$('filtreKutu');k.style.display=k.style.display==='none'?'':'none'};
 function aktifFiltreleriYaz(){
