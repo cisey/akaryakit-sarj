@@ -334,7 +334,7 @@ function turVerisiIleYenile(){
     veriHata=true;$('baslaKart').style.display='none';$('sonuc').style.display='';ciz();return false;
   });
 }
-function temizle(){S.agAd='';$('kAra').value='';$('kIl').value='';ilceDoldur();kesfetYeriKaydet();S.markalar.clear();S.oz=0;S.cap=15;S.tur='yakit';S.ag=-1;$('agSel').value='-1';S.adet=30;kaydet();turVerisiIleYenile()}
+function temizle(){S.agAd='';clearTimeout(kesfetZ);$('kAra').value='';S.markalar.clear();S.oz=0;S.cap=15;S.tur='yakit';S.ag=-1;$('agSel').value='-1';S.adet=30;kaydet();turVerisiIleYenile()}
 $('temizleBtn').onclick=temizle;
 $('filtreBtn').onclick=()=>{const k=$('filtreKutu');k.style.display=k.style.display==='none'?'':'none'};
 function aktifFiltreleriYaz(){
@@ -350,7 +350,7 @@ function aktifFiltreleriYaz(){
   if(S.tur!=='yakit'&&S.ag>=0&&BR[S.ag])ekle(BR[S.ag][0],()=>{$('agSel').value='-1';$('agSel').onchange()});
   for(const b of document.querySelectorAll('#ozChips button'))if(S.oz&+b.dataset.o)ekle(b.textContent.trim(),()=>b.click());
   if(S.cap!==15)ekle(S.cap>=9999?'Tüm mesafeler':S.cap+' km',()=>document.querySelector('#capChips [data-c="15"]').click());
-  if(box.childElementCount)ekle('Sıfırla',temizle,true);
+  if(S.tur!=='yakit'||S.markalar.size||S.oz||S.cap!==15||S.ag>=0||(S.mod==='kesfet'&&$('kAra').value.trim()))ekle('Sıfırla',temizle,true);
   box.hidden=!box.childElementCount;
 }
 function chipYaz(){

@@ -303,6 +303,25 @@ class FuelBrowser(unittest.TestCase):
         self.assertEqual(p.evaluate('kesfetHesapla().length'),163)
         p.close()
 
+    def test_00_filter_reset_preserves_explore_place(self):
+        for w in (390,1366):
+            for theme in ('light','dark'):
+                with self.subTest(w=w,theme=theme):
+                    c=self.context(w=w);c.add_init_script(f"localStorage.setItem('tema','{theme}')")
+                    p=self.page(c);self.ready(p);p.wait_for_selector('#liste .row')
+                    self.assertEqual(p.locator('#kIl').input_value(),'Gaziantep')
+                    self.assertEqual(p.locator('.atlas-filter-reset').count(),0)
+                    p.locator('#filtreBtn').click();p.locator('#markaChips [data-b="0"]').click();p.locator('#ozChips [data-o="1"]').click()
+                    p.locator('#kAra').fill('zzzzzzzzzz');p.wait_for_selector('#bosTemizle');p.locator('#temizleBtn').click();p.wait_for_selector('#liste .row')
+                    self.assertEqual(p.locator('#kIl').input_value(),'Gaziantep');self.assertEqual(p.evaluate('kesfetHesapla().length'),163)
+                    self.assertEqual(p.locator('#kAra').input_value(),'');self.assertEqual(p.evaluate('[S.tur,S.oz,S.markalar.size,S.cap,S.ag]'),['yakit',0,0,15,-1])
+                    self.assertEqual(p.locator('.atlas-filter-reset').count(),0)
+                    p.locator('#kIl').select_option('Kocaeli');p.locator('#kIlce').select_option('Derince');p.wait_for_selector('#liste .row');n=p.evaluate('kesfetHesapla().length')
+                    p.locator('#turChips [data-t="sarj"]').click();self.ready(p);p.locator('#ozChips [data-o="16"]').click();p.locator('.atlas-filter-reset').click();p.wait_for_selector('#liste .row')
+                    self.assertEqual(p.locator('#kIl').input_value(),'Kocaeli');self.assertEqual(p.locator('#kIlce').input_value(),'Derince');self.assertEqual(p.evaluate('kesfetHesapla().length'),n)
+                    p.reload(wait_until='domcontentloaded');self.ready(p);self.assertEqual(p.locator('#kIl').input_value(),'Kocaeli');self.assertEqual(p.locator('#kIlce').input_value(),'Derince');self.assertEqual(p.evaluate('[S.tur,S.oz,S.markalar.size,S.cap,S.ag]'),['yakit',0,0,15,-1]);self.assertEqual(p.evaluate('kesfetHesapla().length'),n)
+                    self.assertEqual(p.evaluate('gpsCalls'),{'get':0,'watch':0});c.close();self.contexts.remove(c)
+
     def test_00_guide_action_placement_and_feature_pills(self):
         for tail in ('rehberler/Gaziantep.html','rehberler/Gaziantep-Nizip.html'):
             for width in (390,1366):
