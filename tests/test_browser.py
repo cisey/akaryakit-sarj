@@ -340,6 +340,19 @@ class FuelBrowser(unittest.TestCase):
                             p.locator('#tabs [data-tab="__MAP__"]').click();self.assertTrue(p.locator('#map').is_visible());p.locator('#tabs [data-tab=""]').click();self.assertTrue(cards.first.is_visible())
                         c.close();self.contexts.remove(c)
 
+    def test_00_rounded_header_all_meaningful_pages(self):
+        for w in (320,390,1366):
+            for theme in ('light','dark'):
+                for path in ('','hakkinda.html','istasyonlar.html','rehberler/','rehberler/Gaziantep.html','rehberler/Gaziantep-Nizip.html'):
+                    with self.subTest(w=w,theme=theme,path=path):
+                        c=self.context(w=w);c.add_init_script(f"localStorage.setItem('tema','{theme}')")
+                        p=self.page(c,path);header=p.locator('.fuel-atlas-header');header.wait_for();s=header.evaluate("e=>{const s=getComputedStyle(e);return [s.borderRadius,s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth,s.borderTopColor,s.backgroundColor]}")
+                        self.assertEqual(s,['12px','1px','1px','1px','1px','rgb(203, 213, 225)' if theme=='light' else 'rgb(57, 69, 87)','rgb(255, 255, 255)' if theme=='light' else 'rgb(27, 35, 49)'])
+                        box=header.bounding_box();self.assertEqual(round(box['x']),24 if w==1366 else 0);self.assertEqual(round(box['y']),16 if w==1366 else 0);self.assertEqual(round(box['width']),1318 if w==1366 else w);self.assertEqual(round(box['height']),58 if w==1366 else 53)
+                        m=header.locator('#openNavBtn');b=header.locator('button').last;a=header.locator('.fuel-header-title a');self.assertEqual(round(m.bounding_box()['height']),44);self.assertEqual(round(b.bounding_box()['height']),44);self.assertEqual(round(m.bounding_box()['y']),23 if w==1366 else 4);self.assertEqual(a.evaluate('e=>e.href'),self.url)
+                        self.assertEqual(p.evaluate('document.documentElement.scrollWidth'),w);m.click();self.assertEqual(p.locator('#navDrawer').get_attribute('aria-hidden'),'false');p.keyboard.press('Escape');self.assertEqual(p.locator('#navDrawer').get_attribute('aria-hidden'),'true');b.click();self.assertEqual(p.locator('html').get_attribute('data-tema'),'dark' if theme=='light' else 'light')
+                        a.click();p.wait_for_url(self.url);p.locator('.fuel-atlas-header').wait_for();self.assertEqual(p.evaluate('document.documentElement.scrollWidth'),w);c.close();self.contexts.remove(c)
+
     def test_00_header_title_is_home_link_every_page(self):
         for w in (390,1366):
             for theme in ('light','dark'):
