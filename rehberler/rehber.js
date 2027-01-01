@@ -104,6 +104,7 @@
             <span>📚 Tüm İl &amp; İlçe Sayfaları</span>
             <small id="navTotalMeta">81 İl →</small>
           </a>
+          <a href="../istasyonlar.html" class="nav-primary-link" data-station-cards><span>İstasyon Kartları</span><small aria-hidden="true">→</small></a>
           <div class="nav-section-label">Araçlar</div>
           <div class="nav-quick-grid">
             <a class="nav-quick-btn" href="../hakkinda.html">ℹ️ Hakkında</a>

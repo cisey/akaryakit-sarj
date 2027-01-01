@@ -42,7 +42,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             old=(ROOT/'index.html').read_text(encoding='utf-8')
             old=re.sub(r'// One-time default migration requested explicitly:.*?// End default migration v2\n','',old,flags=re.S)
             old=re.sub(r"if\(S.mod==='kesfet'&&!\$\('kIl'\).value\)\{if\(!\[\.\.\.\$\('kIl'\).options\].*?kesfetYeriKaydet\(\)\}",'',old)
-            old=old.replace('<a class="pill" href="./istasyonlar.html"','<a class="pill" href="https://cisey.github.io/" style="text-decoration:none">← Ana sayfa</a><a class="pill" href="./istasyonlar.html"',1)
+            old=old.replace('      <a href="./istasyonlar.html" class="nav-primary-link" data-station-cards><span>İstasyon Kartları</span><small aria-hidden="true">→</small></a>\n','',1)
+            old=old.replace('<div class="durum" id="durum"','<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><a class="pill" href="https://cisey.github.io/" style="text-decoration:none">← Ana sayfa</a><a class="pill" href="./istasyonlar.html" style="text-decoration:none">İstasyon Kartları</a><a class="pill" href="./rehberler/" style="text-decoration:none">📚 İl / İlçe Sayfaları</a></div>\n'+'<div class="durum" id="durum"',1)
             assert hashlib.sha256(old.encode()).hexdigest()=='c1ed0f0b0bed273f87157bc603fd83c8380e7829be1275385be7f644d20f9d68'
             self.respond(old.encode());return
         if Handler.old and path in ('/','/index.html'):
@@ -315,6 +316,15 @@ class FuelBrowser(unittest.TestCase):
         self.assertEqual(p.locator('#kIl').input_value(),'Gaziantep')
         self.assertEqual(p.evaluate('kesfetHesapla().length'),163)
         p.close()
+
+    def test_00_root_secondary_links_simplified(self):
+        c=self.context();p=self.page(c);self.ready(p)
+        self.assertEqual(p.locator('.kap a.pill').filter(has_text='Ana sayfa').count(),0)
+        self.assertEqual(p.locator('.kap a.pill[href="./istasyonlar.html"],.kap a.pill[href="./rehberler/"]').count(),0)
+        p.locator('#openNavBtn').click();drawer=p.locator('#navDrawer')
+        links=drawer.locator('.nav-primary-link');self.assertEqual(links.count(),2);self.assertEqual(links.first.get_attribute('href'),'./rehberler/');self.assertEqual(links.nth(1).get_attribute('href'),'./istasyonlar.html');self.assertEqual(drawer.locator('.nav-drawer-body > div:last-child #kurBtn').count(),1)
+        links.nth(1).click();p.wait_for_url('**/istasyonlar.html');self.assertTrue(p.locator('a[href="./"]').filter(has_text='Ana sayfaya dön').is_visible());p.locator('a[href="./"]').filter(has_text='Ana sayfaya dön').click();p.wait_for_url(self.url)
+        p.locator('#openNavBtn').click();p.locator('#navDrawer .nav-primary-link').first.click();p.wait_for_url('**/rehberler/');p.locator('#openNavBtn').click();self.assertEqual(p.locator('#navDrawer .nav-primary-link').nth(1).get_attribute('href'),'../istasyonlar.html');p.locator('#navDrawer .nav-primary-link').nth(1).click();p.wait_for_url('**/istasyonlar.html')
 
     def test_00_exact_v15_tab_cache_and_v16_update(self):
         Handler.previous15=True
