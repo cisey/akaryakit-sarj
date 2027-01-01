@@ -196,3 +196,6 @@ html[data-atlas-layout] body > footer.fuel-source-footer .atlas-layout-switch{ma
 #navDrawer .fuel-install-area{margin:0;padding:0;border:0}
 
 #navDrawer .fuel-install-action[hidden]{display:none!important}
+
+/* The same title looks identical, and acts as a normal accessible Atlas home link. */
+.fuel-atlas-header .fuel-header-title a{display:flex;align-items:center;min-height:44px;color:inherit;font:inherit;line-height:inherit;text-decoration:none;overflow-wrap:anywhere}
