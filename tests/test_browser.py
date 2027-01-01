@@ -42,7 +42,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             old=(ROOT/'index.html').read_text(encoding='utf-8')
             old=re.sub(r'// One-time default migration requested explicitly:.*?// End default migration v2\n','',old,flags=re.S)
             old=re.sub(r"if\(S.mod==='kesfet'&&!\$\('kIl'\).value\)\{if\(!\[\.\.\.\$\('kIl'\).options\].*?kesfetYeriKaydet\(\)\}",'',old)
-            old=old.replace('      <a href="./istasyonlar.html" class="nav-primary-link" data-station-cards><span>İstasyon Kartları</span><small aria-hidden="true">→</small></a>\n','',1)
+            a=old.index('<div id="navDrawer"');b=old.index('\n<script',a);old=old[:a]+(ROOT/'tests/fixtures/v15-drawer.txt').read_text(encoding='utf-8')+old[b:]
             old=old.replace('<div class="durum" id="durum"','<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><a class="pill" href="https://cisey.github.io/" style="text-decoration:none">← Ana sayfa</a><a class="pill" href="./istasyonlar.html" style="text-decoration:none">İstasyon Kartları</a><a class="pill" href="./rehberler/" style="text-decoration:none">📚 İl / İlçe Sayfaları</a></div>\n'+'<div class="durum" id="durum"',1)
             assert hashlib.sha256(old.encode()).hexdigest()=='c1ed0f0b0bed273f87157bc603fd83c8380e7829be1275385be7f644d20f9d68'
             self.respond(old.encode());return
@@ -150,7 +150,7 @@ class FuelBrowser(unittest.TestCase):
                         self.assertTrue(card.is_visible())
                         self.assertGreaterEqual(card.bounding_box()['height'],48)
                     self.assertTrue(p.locator('.nav-primary-link').first.is_visible());self.assertEqual(p.locator('.nav-primary-link').count(),2)
-                    self.assertEqual(p.locator('[data-nav-mod]').count(),4)
+                    self.assertEqual(p.locator('[data-nav-mod]').count(),0)
                     p.keyboard.press('Escape')
                     self.assertEqual(p.locator('#openNavBtn').get_attribute('aria-expanded'),'false')
                     p.close()
@@ -172,7 +172,7 @@ class FuelBrowser(unittest.TestCase):
                         self.assertEqual(p.locator('.drawer-atlases a').evaluate_all('(ls)=>ls.map(a=>a.href)'),want)
                         self.assertIn('Yakıt ve Şarj Atlası',p.locator('.nav-brand').inner_text())
                         self.assertTrue(p.locator('.nav-primary-link').first.is_visible());self.assertEqual(p.locator('.nav-primary-link').count(),2)
-                        self.assertEqual(p.locator('.nav-quick-btn').count(),2)
+                        self.assertEqual(p.locator('.nav-quick-btn').count(),1)
                         self.assertTrue(all(a.bounding_box()['height']>=48 for a in p.locator('.drawer-atlases a').all()))
                         p.keyboard.press('Escape')
                         self.assertEqual(p.locator('#openNavBtn').get_attribute('aria-expanded'),'false')
@@ -316,6 +316,21 @@ class FuelBrowser(unittest.TestCase):
         self.assertEqual(p.locator('#kIl').input_value(),'Gaziantep')
         self.assertEqual(p.evaluate('kesfetHesapla().length'),163)
         p.close()
+
+    def test_00_drawer_exact_turkey_shell(self):
+        for w in (390,1366):
+            for theme in ('light','dark'):
+                for path in ('','hakkinda.html','istasyonlar.html','rehberler/','rehberler/Gaziantep.html','rehberler/Gaziantep-Nizip.html'):
+                    with self.subTest(w=w,theme=theme,path=path):
+                        c=self.context(w=w);c.add_init_script(f"localStorage.setItem('tema','{theme}')")
+                        p=self.page(c,path);p.locator('.fuel-atlas-header').wait_for();p.locator('#openNavBtn').click();card=p.locator('#navDrawer .drawer-atlases a').first;card.wait_for();p.wait_for_timeout(250)
+                        d=p.locator('#navDrawer');panel=d.locator('.nav-drawer-panel');head=d.locator('.nav-drawer-head');title=d.locator('.nav-brand');close=d.locator('#closeNavBtn');body=d.locator('.nav-drawer-body')
+                        self.assertAlmostEqual(panel.bounding_box()['width'],335.39 if w==390 else 340,delta=.5);self.assertEqual(panel.evaluate('e=>getComputedStyle(e).padding'),'16px');self.assertEqual(panel.evaluate('e=>getComputedStyle(e).overflowY'),'auto')
+                        self.assertEqual(title.inner_text(),'Yakıt ve Şarj Atlası');self.assertEqual(title.evaluate("e=>[getComputedStyle(e).fontSize,getComputedStyle(e).fontWeight]"),['18.4px','700']);self.assertAlmostEqual(title.bounding_box()['x'],16,delta=.5)
+                        self.assertAlmostEqual(close.bounding_box()['x'],274.39 if w==390 else 279,delta=.5);self.assertAlmostEqual(close.bounding_box()['y'],16,delta=.5);self.assertEqual(close.inner_text(),'×');self.assertEqual(close.evaluate("e=>{let s=getComputedStyle(e);return [s.borderRadius,s.fontSize,s.backgroundColor,s.color]}"),['11px','24px','rgb(238, 242, 247)' if theme=='light' else 'rgb(35, 46, 62)','rgb(3, 105, 161)' if theme=='light' else 'rgb(56, 189, 248)'])
+                        self.assertAlmostEqual(card.bounding_box()['x'],16,delta=.5);self.assertAlmostEqual(card.bounding_box()['y'],119.55,delta=.5);self.assertAlmostEqual(card.bounding_box()['width'],302.39 if w==390 else 307,delta=.5);self.assertEqual(round(card.bounding_box()['height']),48);self.assertEqual(body.evaluate("e=>[getComputedStyle(e).gap,getComputedStyle(e).overflowY]"),['8px','visible'])
+                        for a in d.locator('.nav-primary-link,.nav-quick-btn,#kurBtn').all():self.assertEqual(a.evaluate("e=>{let s=getComputedStyle(e);return [s.minHeight,s.borderRadius,s.fontSize,s.fontWeight,s.color]}"),['48px','10px','14.4px','600','rgb(17, 24, 39)' if theme=='light' else 'rgb(241, 245, 249)'])
+                        self.assertEqual(d.locator('.drawer-atlases a').first.get_attribute('href'),'https://cisey.github.io/turkiye-atlasi/');self.assertEqual(d.locator('.nav-quick-btn').count(),1);self.assertEqual(d.locator('.nav-quick-btn').inner_text(),'Hakkında');self.assertEqual(d.locator('[data-nav-mod],.nav-section-label').count(),0);self.assertEqual(d.locator('.nav-drawer-body > div:last-child #kurBtn').count(),1);p.keyboard.press('Escape');self.assertEqual(d.get_attribute('aria-hidden'),'true');c.close();self.contexts.remove(c)
 
     def test_00_directory_header_has_no_redundant_back(self):
         for w in (390,1366):
@@ -548,7 +563,7 @@ class FuelBrowser(unittest.TestCase):
         count=p.evaluate('R.liste.length');self.assertLess(count,before)
         p.locator('#modSeg [data-m=kesfet]').click()
         p.locator('#markaChips [data-b="1"]').click()
-        p.locator('#openNavBtn').click();p.locator('[data-nav-mod=rota]').click()
+        p.locator('#modSeg [data-m=rota]').click()
         self.assertTrue(p.evaluate('R.liste.every(o=>[0,1].includes(o.x[0]))'))
         self.assertGreater(p.evaluate('R.liste.length'),count)
 
@@ -603,8 +618,7 @@ class FuelBrowser(unittest.TestCase):
         c=self.context(sw=True);p=self.page(c);self.ready(p);self.sw_ready(p)
         p.goto(self.url+'rehberler/Kocaeli-Derince.html');p.wait_for_selector('#list .row')
         c.set_offline(True)
-        p.locator('#openNavBtn').click()
-        p.locator('a[href="../?mod=konum"]').click()
+        p.goto(self.url+'?mod=konum')
         p.wait_for_url(self.url+'?mod=konum')
         p.wait_for_load_state('domcontentloaded')
         p.wait_for_function("()=>location.search==='?mod=konum'&&typeof HAZIR!=='undefined'&&HAZIR.yakit&&!!S.konum")
