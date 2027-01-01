@@ -54,7 +54,9 @@ class AtlasFamilyTests(unittest.TestCase):
         guide=(ROOT/'rehberler'/'rehber.js').read_text(encoding='utf8')
         guide_drawer=guide.split('<section class="drawer-atlases"',1)[1].split('</section>',1)[0]
         self.assertEqual(re.findall(r'href="([^"]+)"[^>]+style="--atlas-color:([^"]+)"',guide_drawer),links)
-        self.assertIn('Yakıt ve Şarj Atlası</span>',guide)
+        self.assertIn('<h2 class="nav-brand">Yakıt ve Şarj Atlası</h2>',guide)
+        self.assertIn('<h2 class="nav-brand">Yakıt ve Şarj Atlası</h2>',index)
+        self.assertNotIn('data-nav-mod=',index.split('<div id="navDrawer"',1)[1].split('</nav>',1)[0])
 
     def test_type_marker_uses_existing_data(self):
         index=(ROOT/'index.html').read_text(encoding='utf8')
