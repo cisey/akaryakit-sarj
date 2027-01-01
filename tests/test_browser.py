@@ -340,6 +340,17 @@ class FuelBrowser(unittest.TestCase):
                             p.locator('#tabs [data-tab="__MAP__"]').click();self.assertTrue(p.locator('#map').is_visible());p.locator('#tabs [data-tab=""]').click();self.assertTrue(cards.first.is_visible())
                         c.close();self.contexts.remove(c)
 
+    def test_00_preheader_directory_320_baseline_diagnostic(self):
+        # Reconstruct the exact published #16 CSS; all page HTML and JS were unchanged by this PR.
+        baseline=(ROOT/'atlas-family.css').read_text(encoding='utf-8').replace('min-height:53px;padding:3px 8px 4px;background:var(--atlas-panel);border:1px solid var(--atlas-line);border-radius:12px;color:var(--atlas-ink)','min-height:53px;padding:4px 8px;background:var(--atlas-panel);border:1px solid var(--atlas-line);border-top:0;border-radius:0;color:var(--atlas-ink)')
+        baseline=baseline[:baseline.index('\n/* On the narrowest directory view,')]
+        self.assertEqual(hashlib.sha256(baseline.encode()).hexdigest(),'d1d70e7e7046a3a33662291970dd582df47aa6adadd064fc8a04811a3d3e9ef5')
+        for theme in ('light','dark'):
+            c=self.context(w=320);c.add_init_script(f"localStorage.setItem('tema','{theme}')");c.route('**/atlas-family.css',lambda r:r.fulfill(status=200,content_type='text/css',body=baseline))
+            p=self.page(c,'rehberler/');p.locator('.fuel-atlas-header').wait_for();self.assertEqual(p.locator('.fuel-atlas-header').evaluate('e=>getComputedStyle(e).borderRadius'),'0px')
+            info=p.evaluate("""()=>({scrollWidth:document.documentElement.scrollWidth,overflows:[...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.right>innerWidth+1&&getComputedStyle(e).visibility==='visible'}).slice(0,10).map(e=>[e.className,e.getBoundingClientRect().right,e.textContent.trim().slice(0,50)])})""")
+            print('EXACT #16 DIRECTORY BASELINE',theme,info,flush=True);c.close();self.contexts.remove(c)
+
     def test_00_rounded_header_all_meaningful_pages(self):
         for w in (320,390,1366):
             for theme in ('light','dark'):

@@ -212,3 +212,11 @@ html[data-atlas-layout="mobile"] :is(#liste .liste,#list .card-group) > .atlas-r
   html[data-atlas-layout="desktop"] :is(#liste .liste,#list .card-group) > .atlas-row-fuel{border-inline-start:3px solid var(--atlas-fuel)}
   html[data-atlas-layout="desktop"] :is(#liste .liste,#list .card-group) > .atlas-row-charge{border-inline-start:3px solid var(--atlas-charge)}
 }
+
+/* On the narrowest directory view, allow the long province name and two existing actions to wrap instead of forcing a horizontal viewport. */
+@media(max-width:360px){
+  .il-grid .il-kart{min-width:0}
+  .il-grid .il-kart .il-ust{flex-wrap:wrap;min-width:0}
+  .il-grid .il-kart .il-ust > :first-child{min-width:0;max-width:100%;overflow-wrap:anywhere}
+  .il-grid .il-kart .il-aksiyon{max-width:100%;flex-wrap:wrap}
+}
