@@ -55,8 +55,9 @@
   function syncTema() {
     const acik = document.documentElement.dataset.tema === "light";
     if (temaBtn) {
-      temaBtn.textContent = acik ? "🌙 Koyu" : "☀️ Açık";
+      temaBtn.textContent = acik ? "☾" : "☀";
       temaBtn.title = acik ? "Koyu temaya geç" : "Açık temaya geç";
+      temaBtn.setAttribute("aria-label", temaBtn.title);
     }
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.content = acik ? "#f4f6f9" : "#121722";
@@ -103,22 +104,10 @@
             <span>📚 Tüm İl &amp; İlçe Sayfaları</span>
             <small id="navTotalMeta">81 İl →</small>
           </a>
-          <div id="navContextLink" class="nav-context-slot hidden"></div>
           <div class="nav-section-label">Araçlar</div>
           <div class="nav-quick-grid">
-            <a class="nav-quick-btn" href="../">⛽ Ana Uygulama</a>
             <a class="nav-quick-btn" href="../hakkinda.html">ℹ️ Hakkında</a>
             <a class="nav-quick-btn" href="../?mod=konum">📍 Canlı Konum</a>
-            <a class="nav-quick-btn" href="https://cisey.github.io/">← Tüm Projeler</a>
-          </div>
-          <div class="nav-section-label">İl &amp; İlçe Sayfaları</div>
-          <div class="nav-search-wrap">
-            <span class="nav-search-icon" aria-hidden="true">🔍</span>
-            <input id="navGuideSearch" type="search" placeholder="İl veya ilçe ara (ör. Çankaya)..." autocomplete="off">
-            <button id="navGuideSearchClear" type="button" class="nav-clear hidden" aria-label="Aramayı temizle">✕</button>
-          </div>
-          <div id="navGuideList" class="nav-guide-list">
-            <p class="none" style="padding:14px 4px">Yükleniyor…</p>
           </div>
         </div>
       </nav>
@@ -126,136 +115,11 @@
     document.body.appendChild(drawer);
 
     const closeBtn = $("closeNavBtn");
-    const searchEl = $("navGuideSearch");
-    const clearEl = $("navGuideSearchClear");
-    const listEl = $("navGuideList");
-    const metaEl = $("navTotalMeta");
-    const ctxSlot = $("navContextLink");
-
-    if (ctxSlot && pageCtx && pageCtx.il) {
-      if (!pageCtx.isIl && pageCtx.ilDosya) {
-        ctxSlot.innerHTML = `<a class="nav-context-link" href="./${esc(pageCtx.ilDosya)}"><span>📍 ${esc(pageCtx.il)} İl Sayfası</span><span aria-hidden="true">→</span></a>`;
-        ctxSlot.classList.remove("hidden");
-      } else if (pageCtx.isIl) {
-        ctxSlot.innerHTML = `<a class="nav-context-link" href="../#kesfet=${encodeURIComponent(pageCtx.il)}"><span>⛽ Ana Haritada ${esc(pageCtx.il)}</span><span aria-hidden="true">→</span></a>`;
-        ctxSlot.classList.remove("hidden");
-      }
-    }
-
-    let dizinData = null;
-    let dizinPromise = null;
-    const expanded = new Set();
-    let touched = false;
-    let searchTimer = null;
-
-    function normalizeDizin(raw) {
-      const totalDistricts = raw.reduce((s, r) => s + (r[4] ? r[4].length : 0), 0);
-      if (metaEl) metaEl.textContent = `${raw.length} İl · ${totalDistricts} İlçe →`;
-      return raw.map((r) => ({
-        il: r[0],
-        dosya: r[1],
-        tot: (r[2] || 0) + (r[3] || 0),
-        folded: tl(r[0]),
-        ilceler: (r[4] || []).map((d) => ({
-          ad: d[0],
-          dosya: d[1],
-          tot: (d[2] || 0) + (d[3] || 0),
-          folded: tl(d[0]),
-        })),
-      }));
-    }
-
-    function loadDizin() {
-      if (dizinData) return Promise.resolve(dizinData);
-      if (dizinPromise) return dizinPromise;
-      const inlineEl = $("dizin");
-      if (inlineEl) {
-        try {
-          const parsed = JSON.parse(inlineEl.textContent);
-          const raw = parsed.map((x) => [x.il, x.dosya, x.yk, x.sj, x.ilceler]);
-          dizinData = normalizeDizin(raw);
-          return Promise.resolve(dizinData);
-        } catch {}
-      }
-      dizinPromise = fetch("./dizin.json")
-        .then((r) => {
-          if (!r.ok) throw new Error();
-          return r.json();
-        })
-        .then((raw) => {
-          dizinData = normalizeDizin(raw);
-          return dizinData;
-        })
-        .catch(() => {
-          listEl.innerHTML = `<p class="none" style="padding:14px 4px">Liste yüklenemedi.</p>`;
-          dizinPromise = null;
-          return null;
-        });
-      return dizinPromise;
-    }
-
-    const curFile = location.pathname.split("/").pop() || "index.html";
-
-    function renderDrawerList(rawQ) {
-      if (!dizinData) return;
-      const fq = tl((rawQ || "").trim());
-      if (!fq && !touched && pageCtx && pageCtx.il) {
-        expanded.add(pageCtx.il);
-      }
-
-      const ilMatchCount = fq ? dizinData.filter((x) => x.folded.includes(fq)).length : 0;
-      const parts = [];
-
-      for (const item of dizinData) {
-        const ilHit = !fq || item.folded.includes(fq);
-        const distHits = fq ? item.ilceler.filter((d) => d.folded.includes(fq)) : [];
-        if (fq && !ilHit && distHits.length === 0) continue;
-
-        const isExp = fq
-          ? distHits.length > 0 || (ilHit && item.ilceler.length > 0 && ilMatchCount <= 3)
-          : expanded.has(item.il);
-        const shown = fq && !ilHit ? distHits : item.ilceler;
-
-        const toggleBtn = item.ilceler.length
-          ? `<button type="button" class="nav-prov-toggle" data-nav-prov="${esc(item.il)}" aria-expanded="${isExp ? "true" : "false"}">${item.ilceler.length} ${isExp ? "▴" : "▾"}</button>`
-          : "";
-
-        const distHtml = isExp && shown.length
-          ? `<div class="nav-dist-list">${shown.map((d) => {
-              const hitCls = fq && d.folded.includes(fq) ? " hit" : "";
-              const actCls = d.dosya === curFile ? " aktif" : "";
-              return `<a class="nav-dist-link${hitCls}${actCls}" href="./${esc(d.dosya)}">${esc(d.ad)} <span>(${d.tot})</span></a>`;
-            }).join("")}</div>`
-          : "";
-
-        const ilAct = item.dosya === curFile ? " aktif" : "";
-        parts.push(
-          `<div class="nav-prov-item">` +
-            `<div class="nav-prov-row">` +
-              `<a class="nav-prov-link${ilAct}" href="./${esc(item.dosya)}">` +
-                `<span>${esc(item.il)}</span>` +
-                `<span class="nav-cnt">${item.tot}</span>` +
-              `</a>` +
-              toggleBtn +
-            `</div>` +
-            distHtml +
-          `</div>`
-        );
-      }
-
-      listEl.innerHTML = parts.length
-        ? parts.join("")
-        : `<p class="none" style="padding:12px 4px">Eşleşen il veya ilçe bulunamadı.</p>`;
-    }
-
     function openDrawer() {
       drawer.classList.add("open");
       drawer.setAttribute("aria-hidden", "false");
       openBtn.setAttribute("aria-expanded", "true");
       window.__atlasFuelDrawerModal?.open(drawer);
-      loadDizin().then((d) => {
-        if (d) renderDrawerList(searchEl ? searchEl.value : "");
-      });
     }
 
     function closeDrawer() {
@@ -272,32 +136,7 @@
       if (e.key === "Escape" && drawer.classList.contains("open")) closeDrawer();
     });
 
-    if (searchEl) {
-      searchEl.addEventListener("input", () => {
-        const v = searchEl.value;
-        if (clearEl) clearEl.classList.toggle("hidden", !v);
-        clearTimeout(searchTimer);
-        searchTimer = setTimeout(() => renderDrawerList(v), 120);
-      });
-    }
-    if (clearEl) {
-      clearEl.addEventListener("click", () => {
-        clearTimeout(searchTimer);
-        if (searchEl) searchEl.value = "";
-        clearEl.classList.add("hidden");
-        renderDrawerList("");
-      });
-    }
-    listEl.addEventListener("click", (e) => {
-      const btn = e.target.closest(".nav-prov-toggle");
-      if (!btn) return;
-      const prov = btn.dataset.navProv;
-      if (!prov) return;
-      touched = true;
-      if (expanded.has(prov)) expanded.delete(prov);
-      else expanded.add(prov);
-      renderDrawerList(searchEl ? searchEl.value : "");
-    });
+
   }
 
   // Veri sayfasi degilse (ornegin rehberler/index.html) sadece drawer + tema calissin
