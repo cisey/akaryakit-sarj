@@ -225,24 +225,45 @@ input::placeholder { color: var(--muted); }
   flex-wrap: wrap;
 }
 .chk {
+  position: relative;
   display: inline-flex;
   align-items: center;
+  flex: 0 0 auto;
   gap: 6px;
+  font: inherit;
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
-  padding: 6px 11px;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 6px 12px;
   border-radius: 999px;
   border: 1px solid var(--line);
   background: var(--card);
+  color: var(--muted);
+  white-space: nowrap;
   user-select: none;
 }
+/* Keep the actual native checkbox in the accessibility tree and Tab order. */
 .chk input {
-  width: auto;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-width: 0;
+  min-height: 0;
   padding: 0;
   margin: 0;
-  accent-color: var(--accent);
+  opacity: 0;
+  pointer-events: none;
 }
+.chk:hover { border-color: var(--muted); color: var(--text); }
+.chk.checked {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 700;
+}
+.chk:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
 .chk.hidden { display: none; }
 
 .act-row {
@@ -264,6 +285,13 @@ input::placeholder { color: var(--muted); }
   cursor: pointer;
 }
 .reset:hover { border-color: var(--accent); color: var(--accent); }
+/* Near the map controls, with sharing after the list (including its paging button). */
+.guide-tab-actions { display: flex; align-items: flex-end; gap: 6px; margin: 0 0 10px; min-width: 0; }
+.guide-tab-actions .tabs { flex: 0 1 auto; min-width: 0; margin: 0; }
+.guide-tab-actions #btnYakin { flex: 0 0 auto; white-space: nowrap; min-height: 44px; }
+.guide-share-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.guide-share-actions button, .act-row #btnSifirla { min-height: 44px; }
+
 
 .tabs, .chips {
   display: flex;

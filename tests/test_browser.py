@@ -303,6 +303,80 @@ class FuelBrowser(unittest.TestCase):
         self.assertEqual(p.evaluate('kesfetHesapla().length'),163)
         p.close()
 
+    def test_00_guide_action_placement_and_feature_pills(self):
+        for tail in ('rehberler/Gaziantep.html','rehberler/Gaziantep-Nizip.html'):
+            for width in (390,1366):
+                for theme in ('light','dark'):
+                    with self.subTest(tail=tail,width=width,theme=theme):
+                        c=self.context(w=width,leaflet=True)
+                        c.add_init_script(f"localStorage.setItem('tema','{theme}')")
+                        c.add_init_script("""window.shareCalls=[];window.waCalls=[];
+                            Object.defineProperty(navigator,'share',{configurable:true,value:(v)=>{shareCalls.push(v);return Promise.resolve()}});
+                            window.open=(u,t)=>{waCalls.push([u,t]);return null};""")
+                        p=self.page(c,tail);p.wait_for_selector('#list .row')
+                        if not p.locator('#fdr').evaluate('e=>e.open'):p.locator('#fdr summary').click()
+                        self.assertEqual(p.locator('#fdr #btnSifirla').count(),1)
+                        self.assertEqual(p.locator('#fdr #btnYakin,#fdr #btnPaylas,#fdr #btnWa').count(),0)
+                        self.assertTrue(p.locator('#btnPaylas').evaluate("e=>!!(document.querySelector('#list').compareDocumentPosition(e)&Node.DOCUMENT_POSITION_FOLLOWING)"))
+                        self.assertTrue(p.locator('#btnWa').evaluate("e=>!!(document.querySelector('#list').compareDocumentPosition(e)&Node.DOCUMENT_POSITION_FOLLOWING)"))
+                        near=p.locator('#btnYakin').bounding_box()
+                        mp=p.locator('#tabs [data-tab="__MAP__"]').bounding_box()
+                        self.assertAlmostEqual(near['y'],mp['y'],delta=5)
+                        self.assertGreaterEqual(near['x'],mp['x']+mp['width']-1)
+                        self.assertEqual(p.evaluate('document.documentElement.scrollWidth'),width)
+                        self.assertEqual(p.evaluate('gpsCalls'),{'get':0,'watch':0})
+                        p.locator('#btnYakin').click()
+                        self.assertEqual(p.evaluate('gpsCalls.get'),1)
+                        self.assertEqual(p.locator('#sirala').input_value(),'yakin')
+                        p.locator('#btnPaylas').click()
+                        self.assertEqual(p.evaluate('shareCalls.length'),1)
+                        self.assertEqual(p.evaluate('shareCalls[0].url'),p.url)
+                        p.locator('#btnWa').click()
+                        self.assertEqual(p.evaluate('waCalls.length'),1)
+                        self.assertTrue(p.evaluate("waCalls[0][0].startsWith('https://wa.me/?text=')"))
+                        self.assertIn(p.url,p.evaluate("decodeURIComponent(waCalls[0][0])"))
+                        p.locator('#btnSifirla').click()
+                        self.assertEqual(p.locator('#sirala').input_value(),'az')
+                        labels=p.locator('#ozChecks label.chk')
+                        self.assertEqual(labels.count(),6)
+                        def visible_bits():
+                            return labels.evaluate_all("(els)=>els.filter(e=>!e.classList.contains('hidden')).map(e=>Number(e.querySelector('input').dataset.o))")
+                        self.assertEqual(visible_bits(),[1,2,4,8,16,32])
+                        # Native label click and keyboard Space remain independent multi-selects.
+                        p.locator('#ozChecks label:has(input[data-o="1"])').click()
+                        cb=p.locator('#ozChecks input[data-o="2"]');cb.focus();p.keyboard.press('Space')
+                        self.assertTrue(cb.is_checked())
+                        self.assertTrue(p.locator('#ozChecks input[data-o="1"]').is_checked())
+                        self.assertEqual(p.evaluate("new URLSearchParams(location.hash.slice(1)).get('f')"),'3')
+                        selected=p.locator('#ozChecks label:has(input[data-o="1"])')
+                        brand=p.locator('#chips button[aria-pressed="true"]').first
+                        props="(e)=>{let s=getComputedStyle(e);return [s.borderColor,s.backgroundColor,s.color,s.borderRadius,s.fontSize,s.fontWeight]}"
+                        self.assertEqual(selected.evaluate(props),brand.evaluate(props))
+                        inactive=p.locator('#ozChecks label:has(input[data-o="4"])')
+                        brand_off=p.locator('#chips button[aria-pressed="false"]').first
+                        self.assertEqual(inactive.evaluate(props),brand_off.evaluate(props))
+                        self.assertEqual(cb.evaluate("e=>getComputedStyle(e).opacity"),'0')
+                        self.assertTrue(p.locator('#ozChecks label:has(input[data-o="2"])').evaluate("e=>getComputedStyle(e).outlineStyle==='solid'"))
+                        p.locator('#tabs [data-tab="yakit"]').click()
+                        self.assertEqual(visible_bits(),[1,2,4,8])
+                        self.assertTrue(p.locator('#ozChecks input[data-o="1"]').is_checked())
+                        self.assertTrue(p.locator('#ozChecks input[data-o="2"]').is_checked())
+                        p.locator('#tabs [data-tab="sarj"]').click()
+                        self.assertEqual(visible_bits(),[2,16,32])
+                        self.assertFalse(p.locator('#ozChecks input[data-o="1"]').is_checked())
+                        p.locator('#ozChecks label:has(input[data-o="16"])').click()
+                        p.locator('#ozChecks label:has(input[data-o="32"])').click()
+                        self.assertTrue(p.locator('#ozChecks input[data-o="16"]').is_checked())
+                        self.assertTrue(p.locator('#ozChecks input[data-o="32"]').is_checked())
+                        self.assertEqual(p.evaluate("new URLSearchParams(location.hash.slice(1)).get('f')"),'50')
+                        p.locator('#tabs [data-tab=""]').click()
+                        self.assertEqual(visible_bits(),[1,2,4,8,16,32])
+                        self.assertTrue(p.locator('#ozChecks input[data-o="16"]').is_checked())
+                        p.locator('#btnSifirla').click()
+                        self.assertEqual(p.locator('#ozChecks input:checked').count(),0)
+                        self.assertEqual(p.locator('#ozChecks label.checked').count(),0)
+                        p.close()
+
     def test_01_route_privacy(self):
         c=self.context();p=self.page(c);self.ready(p);p.locator('#modSeg [data-m=rota]').click()
         self.assertEqual(self.requests,[])
