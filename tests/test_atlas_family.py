@@ -36,6 +36,21 @@ class AtlasFamilyTests(unittest.TestCase):
         self.assertIn('@media(max-width:899px)',css)
         self.assertIn('data-atlas-layout="mobile"',css)
 
+    def test_other_atlases_drawer(self):
+        index=(ROOT/'index.html').read_text(encoding='utf8')
+        drawer=index.split('<section class="drawer-atlases"',1)[1].split('</section>',1)[0]
+        self.assertIn('Diğer atlaslar',drawer)
+        links=re.findall(r'href="([^"]+)"[^>]+style="--atlas-color:([^"]+)"',drawer)
+        self.assertEqual(links,[
+            ('https://cisey.github.io/turkiye-atlasi/','#0369a1'),
+            ('https://cisey.github.io/gezi/','#16a34a'),
+            ('https://cisey.github.io/yemek/','#ea580c'),
+            ('https://cisey.github.io/konaklama/','#b45309'),
+        ])
+        self.assertEqual(drawer.count('rel="noopener noreferrer"'),4)
+        self.assertIn('border-inline-start:4px solid var(--atlas-color)',index)
+        self.assertIn('min-height:48px',index)
+
     def test_type_marker_uses_existing_data(self):
         index=(ROOT/'index.html').read_text(encoding='utf8')
         guide=(ROOT/'rehberler'/'rehber.js').read_text(encoding='utf8')

@@ -107,6 +107,35 @@ class FuelBrowser(unittest.TestCase):
         p.locator('#rNe').fill('Başlangıç');p.locator('#rNr').fill('Varış');p.locator('#rotaBtn').click()
         p.wait_for_function('()=>!!R.pts',timeout=15000)
 
+    def test_00_other_atlases_drawer(self):
+        urls=['https://cisey.github.io/turkiye-atlasi/',
+              'https://cisey.github.io/gezi/',
+              'https://cisey.github.io/yemek/',
+              'https://cisey.github.io/konaklama/']
+        colors=['rgb(3, 105, 161)','rgb(22, 163, 74)',
+                'rgb(234, 88, 12)','rgb(180, 83, 9)']
+        for width in (390,1366):
+            for theme in ('light','dark'):
+                with self.subTest(width=width,theme=theme):
+                    c=self.context(w=width)
+                    c.add_init_script(f"localStorage.setItem('tema','{theme}')")
+                    p=self.page(c);self.ready(p)
+                    p.locator('#openNavBtn').click()
+                    self.assertEqual(p.locator('#navDrawer').get_attribute('aria-hidden'),'false')
+                    cards=p.locator('.drawer-atlases a')
+                    self.assertEqual(cards.count(),4)
+                    p.locator('.drawer-atlases h3').wait_for(state='visible')
+                    self.assertEqual(cards.evaluate_all('(ls)=>ls.map(a=>a.href)'),urls)
+                    self.assertEqual(cards.evaluate_all('(ls)=>ls.map(a=>getComputedStyle(a).borderInlineStartColor)'),colors)
+                    for card in cards.all():
+                        self.assertTrue(card.is_visible())
+                        self.assertGreaterEqual(card.bounding_box()['height'],48)
+                    self.assertTrue(p.locator('.nav-primary-link').is_visible())
+                    self.assertEqual(p.locator('[data-nav-mod]').count(),4)
+                    p.keyboard.press('Escape')
+                    self.assertEqual(p.locator('#openNavBtn').get_attribute('aria-expanded'),'false')
+                    p.close()
+
     def test_01_route_privacy(self):
         c=self.context();p=self.page(c);self.ready(p);p.locator('#rotaAcBtn').click()
         self.assertEqual(self.requests,[])
