@@ -322,6 +322,33 @@ class FuelBrowser(unittest.TestCase):
                     p.reload(wait_until='domcontentloaded');self.ready(p);self.assertEqual(p.locator('#kIl').input_value(),'Kocaeli');self.assertEqual(p.locator('#kIlce').input_value(),'Derince');self.assertEqual(p.evaluate('[S.tur,S.oz,S.markalar.size,S.cap,S.ag]'),['yakit',0,0,15,-1]);self.assertEqual(p.evaluate('kesfetHesapla().length'),n)
                     self.assertEqual(p.evaluate('gpsCalls'),{'get':0,'watch':0});c.close();self.contexts.remove(c)
 
+    def test_00_footer_standard_install_action(self):
+        for w in (390,1366):
+            for theme in ('light','dark'):
+                for path in ('','hakkinda.html','istasyonlar.html','rehberler/','rehberler/Gaziantep.html','rehberler/Gaziantep-Nizip.html'):
+                    with self.subTest(w=w,theme=theme,path=path):
+                        c=self.context(w=w);c.add_init_script(f"localStorage.setItem('tema','{theme}')")
+                        p=self.page(c,path);footer=p.locator('footer.fuel-source-footer');footer.wait_for();self.assertEqual(footer.count(),1)
+                        self.assertEqual(round(footer.bounding_box()['width']),374 if w==390 else 1318)
+                        props=footer.evaluate("e=>{const s=getComputedStyle(e);return [s.fontSize,s.lineHeight,s.padding,s.textAlign]}")
+                        self.assertEqual(props,['11.84px','18.944px','14px 0px 4px','center'])
+                        accent=footer.locator('.personal-site');self.assertEqual(accent.inner_text(),'Cisey.github.io');self.assertEqual(accent.get_attribute('href'),'https://cisey.github.io/')
+                        github=footer.locator('a[href="https://github.com/cisey/akaryakit-sarj"]');self.assertEqual(github.count(),1)
+                        self.assertEqual(github.evaluate("e=>getComputedStyle(e).textDecorationLine"),'underline')
+                        self.assertNotEqual(github.evaluate('e=>getComputedStyle(e).color'),accent.evaluate('e=>getComputedStyle(e).color'))
+                        self.assertEqual(accent.evaluate('e=>getComputedStyle(e).fontWeight'),'600')
+                        self.assertEqual(footer.locator('.atlas-layout-switch button').count(),2)
+                        self.assertEqual(footer.locator('.atlas-layout-switch button').evaluate_all("es=>es.map(e=>getComputedStyle(e).borderRadius)"),['10px','10px'])
+                        self.assertEqual(p.locator('#kurBtn').count(),1);self.assertEqual(p.locator('footer #kurBtn').count(),0)
+                        p.locator('#openNavBtn').click();p.locator('#navDrawer .nav-drawer-body > div:last-child #kurBtn').wait_for(state='visible')
+                        p.locator('#kurBtn').click();self.assertTrue(p.locator('.fuel-install-message').is_visible())
+                        p.keyboard.press('Escape');self.assertEqual(p.locator('#navDrawer').get_attribute('aria-hidden'),'true')
+                        self.assertEqual(p.locator('footer a[href="https://project-osrm.org/"]').count(),1)
+                        c.close();self.contexts.remove(c)
+        c=self.context();p=self.page(c);p.locator('.fuel-source-footer').wait_for();p.evaluate("window.promptCalls=0;var e=new Event('beforeinstallprompt',{cancelable:true});e.prompt=()=>{promptCalls++;return Promise.resolve()};e.userChoice=Promise.resolve({outcome:'accepted'});window.dispatchEvent(e)")
+        p.locator('#openNavBtn').click();p.locator('#kurBtn').click();self.assertEqual(p.evaluate('promptCalls'),1)
+        p.evaluate("window.dispatchEvent(new Event('appinstalled'))");self.assertFalse(p.locator('#kurBtn').is_visible())
+
     def test_00_shared_header_all_pages(self):
         for w in (390,1366):
             for theme in ('light','dark'):
@@ -561,7 +588,7 @@ class FuelBrowser(unittest.TestCase):
         p.wait_for_selector('#list .row');before=p.locator('#list .row').count()
         p.locator('#tabs [data-tab="__MAP__"]').click()
         self.assertEqual(p.locator('#list .row').count(),before);self.assertTrue(p.locator('#list').is_visible())
-        self.assertIn('Harita yüklenemedi',p.locator('[role=status]').last.inner_text())
+        self.assertIn('Harita yüklenemedi',p.locator('.sarj-not[role=status]').inner_text())
 
     def test_11_unlimited_map_markers(self):
         c=self.context(w=1366,h=768,leaflet=True,cluster=False);p=self.page(c);self.ready(p);self.explore(p);p.locator('#kIl').select_option('')

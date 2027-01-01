@@ -5,6 +5,9 @@
   window.__atlasFuelLayout = true;
   const KEY = 'akaryakit-sarj-layout-v1';
   const media = window.matchMedia('(min-width: 768px)');
+  let installEvent = null;
+  window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installEvent=event;});
+  window.addEventListener('appinstalled',()=>{installEvent=null;document.getElementById('kurBtn')?.setAttribute('hidden','');});
   let preference = null;
   try { const value = localStorage.getItem(KEY); if (value === 'mobile' || value === 'desktop') preference = value; } catch (_) {}
   function syncThemeColor() {
@@ -141,14 +144,38 @@
       document.addEventListener('keydown',e=>{if(e.key==='Escape'&&drawer.classList.contains('open'))close()});
     }
   }
+  function mountInstall() {
+    const panel=document.querySelector('#navDrawer .nav-drawer-body');
+    if(!panel||panel.querySelector('#kurBtn'))return;
+    const wrapper=document.createElement('div');wrapper.className='fuel-install-area';
+    const button=document.createElement('button');button.type='button';button.id='kurBtn';button.className='fuel-install-action';button.textContent='Ana ekrana ekle';
+    const message=document.createElement('p');message.hidden=true;message.className='fuel-install-message';message.setAttribute('role','status');message.textContent='Tarayıcının menüsünden Ana ekrana ekle veya Uygulamayı yükle seçeneğini kullanabilirsin. Bu seçenek yoksa tarayıcın bu kurulumu desteklemiyor olabilir.';
+    if(window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true)button.hidden=true;
+    button.addEventListener('click',async()=>{if(!installEvent){message.hidden=!message.hidden;return} const event=installEvent;installEvent=null;try{await event.prompt();await event.userChoice;}catch(_){message.hidden=false;}});
+    wrapper.append(button,message);panel.append(wrapper);
+  }
   function mount() {
-    mountHeader();
+    mountHeader(); mountInstall();
     const footer = document.querySelector('footer');
     if (!footer || footer.querySelector('.atlas-layout-switch')) { apply(); return; }
+    const project='https://cisey.github.io/',repository='https://github.com/cisey/akaryakit-sarj';
+    const guide=document.body.classList.contains('fuel-guide-page');
+    const base=guide?new URL('../',location.href):new URL('./',location.href);
+    const info=new URL('hakkinda.html',base).href;
+    const keep=[...footer.querySelectorAll('a')].filter(a=>a.href!==project&&a.href!==repository&&a.href!==info);
+    footer.classList.add('fuel-source-footer');footer.replaceChildren();
+    const row=(...parts)=>{const p=document.createElement('p');p.append(...parts);footer.append(p);return p;};
+    const link=(label,href,external=false)=>{const a=document.createElement('a');a.textContent=label;a.href=href;if(external){a.target='_blank';a.rel='noopener noreferrer';}return a;};
+    if(keep.length){const parts=[];keep.forEach((a,i)=>{if(i)parts.push(' · ');a.removeAttribute('style');parts.push(a);});row(...parts);}
+    row('İstasyon verileri: Yakıt ve Şarj Atlası veri seti');
+    row('Rota hesaplama: ',link('OSRM','https://project-osrm.org/',true),' · Yer arama: ',link('Nominatim','https://nominatim.org/',true));
+    row('Harita: ',link('© OpenStreetMap katkıcıları','https://www.openstreetmap.org/copyright',true),' (ODbL) · ',link('Leaflet','https://leafletjs.com/',true));
+    row(link('Hakkında ve kaynaklar',info),' · ',link('Gizlilik',info+'#gizlilik'),' · ',link('GitHub',repository,true)).dataset.atlasFooterLinks='';
+    const personal=link('Cisey.github.io',project,true);personal.className='personal-site';row('Projeler: ',personal);
     const group = document.createElement('div'); group.className = 'atlas-layout-switch';
-    group.setAttribute('role', 'group'); group.setAttribute('aria-label', 'Ekran düzeni');
-    const label = document.createElement('span'); label.textContent = 'Görünüm'; group.append(label);
+    group.setAttribute('role', 'group'); group.setAttribute('aria-label', 'Görünüm');
     for (const [mode, text] of [['mobile','Mobil'],['desktop','Masaüstü']]) {
+      if(mode==='desktop'){const dot=document.createElement('span');dot.setAttribute('aria-hidden','true');dot.textContent='·';group.append(dot);}
       const button = document.createElement('button'); button.type = 'button'; button.dataset.layout = mode;
       button.textContent = text; button.setAttribute('aria-pressed','false');
       button.addEventListener('click', () => {
@@ -156,7 +183,7 @@
       });
       group.append(button);
     }
-    footer.append(group); apply();
+    footer.append(group);document.body.append(footer);apply();
   }
   apply();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount, { once: true }); else mount();

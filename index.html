@@ -110,7 +110,7 @@ html:not([data-tema="light"]) #map .leaflet-tile-pane{filter:grayscale(85%) inve
 <script src="./atlas-layout.js"></script>
 </head><body><div class="kap">
 <div class="ust"><div class="ust-sol"><button class="pill nav-menu-btn" id="openNavBtn" type="button" aria-label="İl ve ilçe menüsü" aria-controls="navDrawer" aria-expanded="false" title="Menü ve İl/İlçe Sayfaları">☰</button><h1 style="margin:0">⛽ Yakıt ve Şarj Atlası</h1></div><button class="pill" id="temaBtn" aria-label="Açık temaya geç">☀️</button></div>
-<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><a class="pill" href="https://cisey.github.io/" style="text-decoration:none">← Ana sayfa</a><a class="pill" href="./istasyonlar.html" style="text-decoration:none">İstasyon Kartları</a><a class="pill" href="./rehberler/" style="text-decoration:none">📚 İl / İlçe Sayfaları</a><button class="pill on" id="kurBtn" style="display:none">📲 Ana ekrana ekle</button></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><a class="pill" href="https://cisey.github.io/" style="text-decoration:none">← Ana sayfa</a><a class="pill" href="./istasyonlar.html" style="text-decoration:none">İstasyon Kartları</a><a class="pill" href="./rehberler/" style="text-decoration:none">📚 İl / İlçe Sayfaları</a></div>
 <div class="durum" id="durum" role="status">İstasyon listesi yükleniyor…</div>
 
 <div class="kart" id="baslaKart" style="display:none">
@@ -739,10 +739,7 @@ document.querySelectorAll('[data-nav-mod]').forEach(btn=>btn.addEventListener('c
 }));
 
 // PWA: kurulum düğmesi + çevrimdışı önbellek
-let kurOlay=null;
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();kurOlay=e;$('kurBtn').style.display=''});
-$('kurBtn').onclick=()=>{if(!kurOlay)return;kurOlay.prompt();kurOlay.userChoice.finally(()=>{kurOlay=null;$('kurBtn').style.display='none'})};
-window.addEventListener('appinstalled',()=>{$('kurBtn').style.display='none';parcaYukle('yakit').catch(()=>{});parcaYukle('sarj').catch(()=>{})});
+window.addEventListener('appinstalled',()=>{parcaYukle('yakit').catch(()=>{});parcaYukle('sarj').catch(()=>{})});
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(err=>console.warn('Service Worker kaydı başarısız:',err));
 chipYaz();
 turVerisiIleYenile().then(basarili=>{
