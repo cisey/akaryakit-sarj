@@ -317,6 +317,29 @@ class FuelBrowser(unittest.TestCase):
         self.assertEqual(p.evaluate('kesfetHesapla().length'),163)
         p.close()
 
+    def test_00_separate_station_cards_mobile_and_existing_desktop(self):
+        for w in (390,1366):
+            for theme in ('light','dark'):
+                for path,selector in (('','#liste .row'),('rehberler/Gaziantep.html','#list .row'),('rehberler/Gaziantep-Nizip.html','#list .row'),('istasyonlar.html','.cards .card')):
+                    with self.subTest(w=w,theme=theme,path=path):
+                        c=self.context(w=w,leaflet=True);c.add_init_script(f"localStorage.setItem('tema','{theme}')")
+                        p=self.page(c,path);cards=p.locator(selector);cards.first.wait_for();p.locator('.atlas-layout-switch').wait_for();
+                        for mode in ('mobile','desktop'):
+                            p.locator(f'.atlas-layout-switch button[data-layout="{mode}"]').click();p.wait_for_function('(m)=>document.documentElement.dataset.atlasLayout===m',arg=mode)
+                            p.wait_for_timeout(300)  # existing guide card background transition
+                            boxes=[cards.nth(n).bounding_box() for n in range(3)];style=cards.first.evaluate("e=>{let s=getComputedStyle(e),p=getComputedStyle(e.parentElement);return {radius:s.borderRadius,borders:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth],padding:s.padding,bg:s.backgroundColor,gap:p.gap,outerBorder:p.borderTopWidth,outerOverflow:p.overflow}}")
+                            self.assertEqual(style['radius'],'12px');self.assertEqual(style['gap'],'8px');self.assertEqual(style['outerBorder'],'0px');self.assertEqual(style['outerOverflow'],'visible');self.assertEqual(style['bg'],'rgb(255, 255, 255)' if theme=='light' else 'rgb(27, 35, 49)')
+                            if path=='istasyonlar.html':self.assertEqual(style['borders'],['1px','1px','1px','1px']);self.assertEqual(style['padding'],'10px' if w==390 else '12px')
+                            else:self.assertEqual(style['borders'],['1px','1px','1px','3px']);self.assertEqual(style['padding'],'10px 12px')
+                            if w==390 or mode=='mobile':self.assertAlmostEqual(boxes[1]['y']-boxes[0]['y']-boxes[0]['height'],8,delta=.5)
+                            else:self.assertAlmostEqual(boxes[1]['x']-boxes[0]['x']-boxes[0]['width'],8,delta=.5)
+                            self.assertTrue(cards.first.locator('a[href*="google.com/maps/dir/"]').count()==1);self.assertEqual(p.evaluate('document.documentElement.scrollWidth'),w)
+                        if path=='':
+                            self.assertEqual(p.evaluate('kesfetHesapla().length'),163);p.locator('#btnHarita').click();p.wait_for_function('()=>!!kume&&kume.getLayers().length>0');p.locator('#btnListe').click();self.assertEqual(p.evaluate('kesfetHesapla().length'),163)
+                        elif path.startswith('rehberler/'):
+                            p.locator('#tabs [data-tab="__MAP__"]').click();self.assertTrue(p.locator('#map').is_visible());p.locator('#tabs [data-tab=""]').click();self.assertTrue(cards.first.is_visible())
+                        c.close();self.contexts.remove(c)
+
     def test_00_header_title_is_home_link_every_page(self):
         for w in (390,1366):
             for theme in ('light','dark'):

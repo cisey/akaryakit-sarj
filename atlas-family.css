@@ -199,3 +199,16 @@ html[data-atlas-layout] body > footer.fuel-source-footer .atlas-layout-switch{ma
 
 /* The same title looks identical, and acts as a normal accessible Atlas home link. */
 .fuel-atlas-header .fuel-header-title a{display:flex;align-items:center;min-height:44px;color:inherit;font:inherit;line-height:inherit;text-decoration:none;overflow-wrap:anywhere}
+
+/* Station records: use the already established 12px/8px separate-card appearance in the mobile list too.
+   Only real station rows are affected; empty/loading states, desktop grids and distinct station-card pages stay unchanged. */
+html[data-atlas-layout="mobile"] :is(#liste .liste,#list .card-group):has(> :is(.atlas-row-fuel,.atlas-row-charge)){display:grid;grid-template-columns:minmax(0,1fr);gap:8px;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible}
+html[data-atlas-layout="mobile"] :is(#liste .liste,#list .card-group) > :is(.atlas-row-fuel,.atlas-row-charge){border:1px solid var(--atlas-line);border-radius:12px;background:var(--atlas-panel);box-shadow:var(--atlas-shadow)}
+html[data-atlas-layout="mobile"] :is(#liste .liste,#list .card-group) > .atlas-row-fuel{border-inline-start:3px solid var(--atlas-fuel)}
+html[data-atlas-layout="mobile"] :is(#liste .liste,#list .card-group) > .atlas-row-charge{border-inline-start:3px solid var(--atlas-charge)}
+@media(max-width:899px){
+  html[data-atlas-layout="desktop"] :is(#liste .liste,#list .card-group):has(> :is(.atlas-row-fuel,.atlas-row-charge)){display:grid;grid-template-columns:minmax(0,1fr);gap:8px;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible}
+  html[data-atlas-layout="desktop"] :is(#liste .liste,#list .card-group) > :is(.atlas-row-fuel,.atlas-row-charge){border:1px solid var(--atlas-line);border-radius:12px;background:var(--atlas-panel);box-shadow:var(--atlas-shadow)}
+  html[data-atlas-layout="desktop"] :is(#liste .liste,#list .card-group) > .atlas-row-fuel{border-inline-start:3px solid var(--atlas-fuel)}
+  html[data-atlas-layout="desktop"] :is(#liste .liste,#list .card-group) > .atlas-row-charge{border-inline-start:3px solid var(--atlas-charge)}
+}
