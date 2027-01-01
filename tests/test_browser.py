@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 import http.server
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -16,6 +17,7 @@ MAP_FILES={n:LIB/n for n in ('leaflet.js','leaflet.css','leaflet.markercluster.j
 
 class Handler(http.server.SimpleHTTPRequestHandler):
     old=False
+    previous15=False
     broken_charge=False
     broken_fuel=False
     delay_fuel=False
@@ -32,6 +34,17 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.send_error(404);return
         self.path=self.path[len('/akaryakit-sarj'):]
         path=urlparse(self.path).path
+        if Handler.previous15 and path in ('/','/index.html','/sw.js'):
+            if path=='/sw.js':
+                old=(ROOT/'sw.js').read_text(encoding='utf-8').replace("CACHE_PREFIX+'v16'","CACHE_PREFIX+'v15'")
+                assert hashlib.sha256(old.encode()).hexdigest()=='de343668fd2d1f4ac5ae44ab013b284d02a7611d2a9c96614d3561e5d23cbb61'
+                self.respond(old.encode(),'application/javascript');return
+            old=(ROOT/'index.html').read_text(encoding='utf-8')
+            old=re.sub(r'// One-time default migration requested explicitly:.*?// End default migration v2\n','',old,flags=re.S)
+            old=re.sub(r"if\(S.mod==='kesfet'&&!\$\('kIl'\).value\)\{if\(!\[\.\.\.\$\('kIl'\).options\].*?kesfetYeriKaydet\(\)\}",'',old)
+            old=old.replace('<a class="pill" href="./istasyonlar.html"','<a class="pill" href="https://cisey.github.io/" style="text-decoration:none">← Ana sayfa</a><a class="pill" href="./istasyonlar.html"',1)
+            assert hashlib.sha256(old.encode()).hexdigest()=='c1ed0f0b0bed273f87157bc603fd83c8380e7829be1275385be7f644d20f9d68'
+            self.respond(old.encode());return
         if Handler.old and path in ('/','/index.html'):
             self.respond(b'<!doctype html><script>navigator.serviceWorker.register("sw.js")</script>');return
         if Handler.old and path=='/sw.js':
@@ -58,7 +71,7 @@ class FuelBrowser(unittest.TestCase):
     def tearDownClass(cls):
         cls.browser.close();cls.pw.stop();cls.srv.shutdown();cls.srv.server_close()
     def setUp(self):
-        Handler.old=False;Handler.broken_charge=False;Handler.delay_charge=False;Handler.broken_fuel=False;Handler.delay_fuel=False;self.contexts=[];self.errors=[];self.requests=[]
+        Handler.old=False;Handler.previous15=False;Handler.broken_charge=False;Handler.delay_charge=False;Handler.broken_fuel=False;Handler.delay_fuel=False;self.contexts=[];self.errors=[];self.requests=[]
     def tearDown(self):
         for c in self.contexts:c.close()
         self.assertFalse(self.errors,self.errors)
@@ -284,7 +297,7 @@ class FuelBrowser(unittest.TestCase):
                     p.close()
 
     def test_00_default_explore_deep_link_and_initial_error(self):
-        c=self.context();c.add_init_script("localStorage.setItem('akaryakit-sarj-kesfet-yer-v1',JSON.stringify({il:'Gaziantep',ilce:'Nizip'}));localStorage.setItem('akaryakit',JSON.stringify({tur:'sarj'}))")
+        c=self.context();c.add_init_script("localStorage.setItem('akaryakit-sarj-defaults-v2','1');localStorage.setItem('akaryakit-sarj-kesfet-yer-v1',JSON.stringify({il:'Gaziantep',ilce:'Nizip'}));localStorage.setItem('akaryakit',JSON.stringify({tur:'sarj'}))")
         p=self.page(c,'#kesfet=Kocaeli');self.ready(p,'sarj')
         self.assertEqual(p.locator('#kIl').input_value(),'Kocaeli')
         self.assertEqual(p.locator('#kIlce').input_value(),'')
@@ -302,6 +315,33 @@ class FuelBrowser(unittest.TestCase):
         self.assertEqual(p.locator('#kIl').input_value(),'Gaziantep')
         self.assertEqual(p.evaluate('kesfetHesapla().length'),163)
         p.close()
+
+    def test_00_exact_v15_tab_cache_and_v16_update(self):
+        Handler.previous15=True
+        c=self.context(sw=True,leaflet=True);c.add_init_script("if(!localStorage.getItem('akaryakit-sarj-defaults-v2')){localStorage.setItem('akaryakit-sarj-kesfet-yer-v1',JSON.stringify({il:'',ilce:''}));localStorage.setItem('akaryakit',JSON.stringify({tur:'hepsi',markalar:[],oz:0}));}")
+        p=self.page(c);self.ready(p);self.assertEqual(p.locator('#kIl').input_value(),'');self.assertEqual(p.evaluate('S.tur'),'hepsi');p.wait_for_function("navigator.serviceWorker.controller!==null",timeout=30000)
+        self.assertTrue(p.evaluate("caches.keys().then(keys=>keys.includes('akaryakit-sarj-v15'))"));self.assertIsNone(p.evaluate("localStorage.getItem('akaryakit-sarj-defaults-v2')"))
+        Handler.previous15=False
+        p.evaluate("navigator.serviceWorker.getRegistration().then(r=>r.update())")
+        p.wait_for_function("caches.keys().then(keys=>keys.includes('akaryakit-sarj-v16')&&!keys.includes('akaryakit-sarj-v15'))",timeout=30000)
+        p.reload(wait_until='domcontentloaded');self.ready(p);p.wait_for_selector('#liste .row');self.assertEqual(p.locator('#kIl').input_value(),'Gaziantep');self.assertEqual(p.evaluate('S.tur'),'yakit');self.assertEqual(p.evaluate('kesfetHesapla().length'),163);self.assertEqual(p.evaluate("localStorage.getItem('akaryakit-sarj-defaults-v2')"),'1')
+        self.assertEqual(p.locator('a.pill').filter(has_text='Ana sayfa').count(),0)
+        self.assertEqual(p.evaluate('gpsCalls'),{'get':0,'watch':0})
+
+    def test_00_legacy_defaults_migration_once(self):
+        for w in (390,1366):
+            for theme in ('light','dark'):
+                for stored in ('hepsi','sarj'):
+                    with self.subTest(w=w,theme=theme,stored=stored):
+                        c=self.context(w=w);c.add_init_script(f"if(!localStorage.getItem('akaryakit-sarj-defaults-v2')){{localStorage.setItem('tema','{theme}');localStorage.setItem('akaryakit-sarj-kesfet-yer-v1',JSON.stringify({{il:'',ilce:''}}));localStorage.setItem('akaryakit',JSON.stringify({{tur:'{stored}',oz:16,markalar:[],cap:15,agAd:'ZES'}}));localStorage.setItem('unrelated','keep');}}")
+                        p=self.page(c);self.ready(p);p.wait_for_selector('#liste .row')
+                        self.assertEqual(p.locator('#kIl').input_value(),'Gaziantep');self.assertEqual(p.evaluate('[S.tur,S.oz,S.ag,kesfetHesapla().length]'),['yakit',0,-1,163]);self.assertEqual(p.evaluate("localStorage.getItem('akaryakit-sarj-defaults-v2')"),'1');self.assertEqual(p.evaluate("localStorage.getItem('unrelated')"),'keep')
+                        p.locator('#kIl').select_option('');p.reload(wait_until='domcontentloaded');self.ready(p);self.assertEqual(p.locator('#kIl').input_value(),'');self.assertEqual(p.evaluate('kesfetHesapla().length'),8461)
+                        p.locator('#filtreBtn').click();p.locator('#temizleBtn').click();p.wait_for_selector('#liste .row');self.assertEqual(p.locator('#kIl').input_value(),'Gaziantep');self.assertEqual(p.evaluate('kesfetHesapla().length'),163)
+                        p.locator('#turChips [data-t="hepsi"]').click();self.ready(p);p.reload(wait_until='domcontentloaded');self.ready(p);self.assertEqual(p.evaluate('S.tur'),'hepsi');self.assertEqual(p.evaluate('kesfetHesapla().length'),250)
+                        p.locator('#kIl').select_option('Kocaeli');p.locator('#kIlce').select_option('Derince');p.locator('#filtreBtn').click();p.locator('#temizleBtn').click();p.wait_for_selector('#liste .row');self.assertEqual(p.locator('#kIl').input_value(),'Kocaeli');self.assertEqual(p.locator('#kIlce').input_value(),'Derince');self.assertEqual(p.evaluate('S.tur'),'yakit');c.close();self.contexts.remove(c)
+        c=self.context();c.add_init_script("if(!localStorage.getItem('akaryakit-sarj-defaults-v2')){localStorage.setItem('akaryakit-sarj-kesfet-yer-v1',JSON.stringify({il:'Kocaeli',ilce:'Derince'}));localStorage.setItem('akaryakit',JSON.stringify({tur:'hepsi'}))}")
+        p=self.page(c);self.ready(p);self.assertEqual(p.locator('#kIl').input_value(),'Kocaeli');self.assertEqual(p.locator('#kIlce').input_value(),'Derince');self.assertEqual(p.evaluate('S.tur'),'yakit')
 
     def test_00_filter_reset_preserves_explore_place(self):
         for w in (390,1366):
@@ -504,13 +544,13 @@ class FuelBrowser(unittest.TestCase):
     def test_05_real_v11_worker_migration_and_bad_network(self):
         Handler.old=True;c=self.context(sw=True);p=self.page(c);self.sw_ready(p)
         self.assertEqual(p.evaluate("(async()=>{const r=await fetch('istasyonlar_sarj.json');return (await r.json()).length})()"),8536)
-        p.evaluate("localStorage.setItem('akaryakit',JSON.stringify({tur:'sarj'}))")
+        p.evaluate("localStorage.setItem('akaryakit-sarj-defaults-v2','1');localStorage.setItem('akaryakit',JSON.stringify({tur:'sarj'}))")
         self.assertTrue(p.evaluate("async()=>!!(await(await caches.open('akaryakit-sarj-v11')).match(new URL('istasyonlar_sarj.json',location.href).href))"))
         Handler.old=False
         p.evaluate("async()=>{const r=await navigator.serviceWorker.ready;await r.update()}")
         for _ in range(300):
             cache_keys=p.evaluate('caches.keys()')
-            if 'akaryakit-sarj-v15' in cache_keys and 'akaryakit-sarj-v11' not in cache_keys:break
+            if 'akaryakit-sarj-v16' in cache_keys and 'akaryakit-sarj-v11' not in cache_keys:break
             p.wait_for_timeout(100)
         else:self.fail('New worker did not activate: '+str(cache_keys))
         self.assertTrue(p.evaluate("async()=>!!(await(await caches.open('akaryakit-sarj-data-v1')).match(new URL('istasyonlar_sarj.json',location.href).href))"))
@@ -521,7 +561,7 @@ class FuelBrowser(unittest.TestCase):
 
     def test_05b_first_open_remembered_charge_and_rapid_selection(self):
         c=self.context(sw=True)
-        c.add_init_script("if(!localStorage.getItem('akaryakit'))localStorage.setItem('akaryakit',JSON.stringify({tur:'sarj'}))")
+        c.add_init_script("localStorage.setItem('akaryakit-sarj-defaults-v2','1');if(!localStorage.getItem('akaryakit'))localStorage.setItem('akaryakit',JSON.stringify({tur:'sarj'}))")
         p=self.page(c);self.ready(p,'sarj');self.sw_ready(p)
         self.assertTrue(p.evaluate("async()=>!!(await(await caches.open('akaryakit-sarj-data-v1')).match(new URL('istasyonlar_sarj.json',location.href).href))"))
         c.set_offline(True);p.reload(wait_until='domcontentloaded');self.ready(p,'sarj')
