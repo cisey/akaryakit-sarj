@@ -6,7 +6,7 @@
 <link rel="canonical" href="https://cisey.github.io/akaryakit-sarj/">
 <meta name="description" content="Türkiye'deki 16.997 akaryakıt ve elektrikli araç şarj istasyonunu (8.461 akaryakıt, 8.536 şarj noktası) canlı konum, gidiş yönü ve güzergâha göre listeleyen çevrimdışı destekli web uygulaması.">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0b0f17">
+<meta name="theme-color" content="#121722">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -224,12 +224,9 @@ const $=id=>document.getElementById(id);
 const fold=s=>String(s||'').replace(/İ/g,'i').replace(/I/g,'i').toLowerCase().replace(/ı/g,'i').replace(/ç/g,'c').replace(/ğ/g,'g').replace(/ö/g,'o').replace(/ş/g,'s').replace(/ü/g,'u').replace(/[^a-z0-9]+/g,' ').trim();
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const bas=s=>s.toLocaleLowerCase('tr').replace(/(^|[ .\-\/(])(\p{L})/gu,(m,a,b)=>a+b.toLocaleUpperCase('tr'));
-function kisalt(s,ascii){
+function istasyonAdi(s,ascii){
   s=String(s||'').replace(/\s+/g,' ').trim();
   if(s===s.toLocaleUpperCase('tr')||s===s.toLocaleLowerCase('tr')){if(ascii)s=s.replace(/I/g,'İ');s=bas(s)}
-  const y=/(^|[\s.])(Limited|Ltd\.?|Şirketi|Sirketi|Şti\.?|Sti\.?|Anonim|Sanayi|Ticaret|San\.?|Tic\.?|Ve|A\.?\s?Ş\.?)\s*$/i;
-  for(let i=0;i<6;i++)s=s.replace(y,'$1').replace(/[ .,\-]+$/,'');
-  if(s.length>34)s=s.slice(0,34).replace(/\s+\S*$/,'')+'…';
   return s;
 }
 const ilceTemiz=s=>bas(String(s||'').replace(/\(.*?\)/g,'').replace(/\s+MERKEZ$/i,' Merkez').trim());
@@ -239,8 +236,8 @@ function kayitIsle(j){
     if(ev){const ad=x.m===x.m.toLocaleLowerCase('tr')?bas(x.m):x.m;if(!opIdx.has(x.m)){opIdx.set(x.m,BR.length);BR.push([ad,'#10b981'])}bi=opIdx.get(x.m)}
     else{bi=KOD[x.m];if(bi==null)return null}
     let fl=(x.f||[]).reduce((a,k)=>a|(FB[k]||0),0);if(ev)fl|=2;
-    const r=[bi,kisalt(x.n,x.m==='KA'),x.e,x.b,fl,ilceTemiz(x.ic),bas(x.il||''),'',ev?1:0,/^https?:/.test(x.url||'')?x.url:'',x.kw||0];
-    r[7]=fold(r[1]+' '+r[5]+' '+r[6]+' '+BR[bi][0]);
+    const r=[bi,istasyonAdi(x.n,x.m==='KA'),x.e,x.b,fl,ilceTemiz(x.ic),bas(x.il||''),'',ev?1:0,/^https?:/.test(x.url||'')?x.url:'',x.kw||0];
+    r[7]=fold(String(x.n||'')+' '+r[1]+' '+r[5]+' '+r[6]+' '+BR[bi][0]);
     return r;
   }).filter(Boolean);
   D=D.concat(yeni);
@@ -294,7 +291,7 @@ function temaUygula(){
   $('temaBtn').textContent=acik?'🌙':'☀️';
   $('temaBtn').title=acik?'Koyu temaya geç':'Açık temaya geç';
   $('temaBtn').setAttribute('aria-label',$('temaBtn').title);
-  const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=acik?'#f3f4f6':'#0b0f17';
+  const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=acik?'#f4f6f9':'#121722';
 }
 temaUygula();
 $('temaBtn').onclick=()=>{const d=document.documentElement;d.dataset.tema=(d.dataset.tema||'dark')==='dark'?'light':'dark';temaUygula();try{localStorage.setItem('tema',d.dataset.tema)}catch(e){}};

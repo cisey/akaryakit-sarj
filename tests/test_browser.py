@@ -159,6 +159,42 @@ class FuelBrowser(unittest.TestCase):
                         self.assertEqual(p.locator('#openNavBtn').get_attribute('aria-expanded'),'false')
                         p.close()
 
+    def test_00_design_audit_targets_theme_and_full_name(self):
+        long_name='Aladağ (SİNANPAŞA MAH. AŞAĞI ZAMBIL KÜME EVLERİ)'
+        for width in (320,390,1366):
+            for theme in ('light','dark'):
+                with self.subTest(width=width,theme=theme):
+                    c=self.context(w=width)
+                    c.add_init_script(f"if(!localStorage.getItem('tema'))localStorage.setItem('tema','{theme}')")
+                    p=self.page(c);self.ready(p)
+                    palette={'light':'#f4f6f9','dark':'#121722'}
+                    expected=palette[theme]
+                    self.assertEqual(p.locator('meta[name=theme-color]').get_attribute('content'),expected)
+                    self.assertEqual(p.locator('#openNavBtn').bounding_box()['width'],44)
+                    p.locator('#openNavBtn').click();p.locator('#closeNavBtn').wait_for(state='visible')
+                    self.assertEqual(p.locator('#closeNavBtn').bounding_box()['height'],44)
+                    self.assertEqual(p.locator('#closeNavBtn').bounding_box()['width'],44)
+                    p.keyboard.press('Escape')
+                    self.explore(p);p.locator('#kIl').select_option(label='Adana')
+                    p.locator('#kIlce').select_option(label='Aladağ')
+                    p.locator('#kAra').fill('ZAMBIL')
+                    p.wait_for_function("(n)=>[...document.querySelectorAll('#liste .nm')].some(el=>el.textContent===n)",arg=long_name,timeout=5000)
+                    self.assertTrue(p.locator('#liste .nm').filter(has_text=long_name).is_visible())
+                    self.assertEqual(p.evaluate('document.documentElement.scrollWidth'),width)
+                    p.locator('#temaBtn').click();other=palette['dark' if theme=='light' else 'light']
+                    p.wait_for_function("(v)=>document.querySelector('meta[name=theme-color]').content===v",arg=other,timeout=5000)
+                    p.goto(self.url+'rehberler/Gaziantep-Nizip.html',wait_until='domcontentloaded')
+                    p.wait_for_function("(v)=>document.querySelector('meta[name=theme-color]').content===v",arg=other,timeout=5000)
+                    self.assertEqual(p.locator('#openNavBtn').bounding_box()['width'],44)
+                    p.locator('#openNavBtn').click();p.locator('#closeNavBtn').wait_for(state='visible')
+                    self.assertEqual(p.locator('#closeNavBtn').bounding_box()['width'],44)
+                    p.keyboard.press('Escape')
+                    p.goto(self.url+'hakkinda.html',wait_until='domcontentloaded')
+                    p.wait_for_function("(v)=>document.querySelector('meta[name=theme-color]').content===v",arg=other,timeout=5000)
+                    p.goto(self.url+'istasyonlar.html',wait_until='domcontentloaded')
+                    p.wait_for_function("(v)=>document.querySelector('meta[name=theme-color]').content===v",arg=other,timeout=5000)
+                    p.close()
+
     def test_01_route_privacy(self):
         c=self.context();p=self.page(c);self.ready(p);p.locator('#rotaAcBtn').click()
         self.assertEqual(self.requests,[])

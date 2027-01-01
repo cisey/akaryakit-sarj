@@ -59,7 +59,7 @@
       temaBtn.title = acik ? "Koyu temaya geç" : "Açık temaya geç";
     }
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = acik ? "#f3f4f6" : "#0b0f17";
+    if (meta) meta.content = acik ? "#f4f6f9" : "#121722";
   }
   if (temaBtn) {
     temaBtn.addEventListener("click", () => {
