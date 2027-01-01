@@ -89,8 +89,8 @@
       <div class="nav-drawer-backdrop" data-close-nav="true"></div>
       <nav class="nav-drawer-panel" aria-label="İl ve ilçe sayfaları menüsü">
         <div class="nav-drawer-head">
-          <div class="nav-brand"><span aria-hidden="true">⛽</span><span>Yakıt ve Şarj Atlası</span></div>
-          <button id="closeNavBtn" type="button" class="nav-close" aria-label="Menüyü kapat">✕</button>
+          <h2 class="nav-brand">Yakıt ve Şarj Atlası</h2>
+          <button id="closeNavBtn" type="button" class="nav-close" aria-label="Menüyü kapat">×</button>
         </div>
         <div class="nav-drawer-body">
           <section class="drawer-atlases" aria-labelledby="otherAtlasesTitle">
@@ -105,11 +105,7 @@
             <small id="navTotalMeta">81 İl →</small>
           </a>
           <a href="../istasyonlar.html" class="nav-primary-link" data-station-cards><span>İstasyon Kartları</span><small aria-hidden="true">→</small></a>
-          <div class="nav-section-label">Araçlar</div>
-          <div class="nav-quick-grid">
-            <a class="nav-quick-btn" href="../hakkinda.html">ℹ️ Hakkında</a>
-            <a class="nav-quick-btn" href="../?mod=konum">📍 Canlı Konum</a>
-          </div>
+          <a class="nav-quick-btn" href="../hakkinda.html">Hakkında</a>
         </div>
       </nav>
     `;

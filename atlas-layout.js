@@ -104,7 +104,7 @@
     renderTheme(); new MutationObserver(renderTheme).observe(document.documentElement, {attributes:true,attributeFilter:['data-tema']});
     header.append(menu,title,theme); document.body.prepend(header);
     if (root) root.remove();
-    if (guide) { document.body.classList.add('fuel-guide-page'); guide.classList.add('fuel-secondary-nav'); }
+    if (guide) { document.body.classList.add('fuel-guide-page'); guide.classList.add('fuel-secondary-nav'); if (!guide.querySelector('a[href],button,input,select')) guide.remove(); }
     if (station) {
       const old = document.querySelector('body > header:not(.fuel-atlas-header)');
       const nav = old?.querySelector('nav'); nav?.querySelector('strong')?.remove();
@@ -116,8 +116,8 @@
       drawer.innerHTML = `  <div class="nav-drawer-backdrop" data-close-nav="true"></div>
   <nav class="nav-drawer-panel" aria-label="Site menüsü ve ilçe sayfaları">
     <div class="nav-drawer-head">
-      <div class="nav-brand"><span aria-hidden="true">⛽</span><span>Yakıt ve Şarj Atlası</span></div>
-      <button id="closeNavBtn" type="button" class="nav-close" aria-label="Menüyü kapat">✕</button>
+      <h2 class="nav-brand">Yakıt ve Şarj Atlası</h2>
+      <button id="closeNavBtn" type="button" class="nav-close" aria-label="Menüyü kapat">×</button>
     </div>
     <div class="nav-drawer-body">
       <section class="drawer-atlases" aria-labelledby="otherAtlasesTitle">
@@ -132,10 +132,7 @@
         <small id="navTotalMeta">81 İl →</small>
       </a>
       <a href="./istasyonlar.html" class="nav-primary-link" data-station-cards><span>İstasyon Kartları</span><small aria-hidden="true">→</small></a>
-      <div class="nav-quick-grid" style="margin-top:-2px">
-        <a class="nav-quick-btn" href="./hakkinda.html">ℹ️ Hakkında</a>
-        <a class="nav-quick-btn" href="./?mod=konum">📍 Canlı Konum</a>
-      </div>
+      <a class="nav-quick-btn" href="./hakkinda.html">Hakkında</a>
     </div>
   </nav>`;
       document.body.append(drawer);
