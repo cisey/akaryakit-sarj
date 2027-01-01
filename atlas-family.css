@@ -194,3 +194,5 @@ html[data-atlas-layout] body > footer.fuel-source-footer .atlas-layout-switch{ma
 #navDrawer .nav-primary-link small{color:var(--atlas-muted);font-size:12px;line-height:1.45}
 #navDrawer .nav-quick-grid{gap:8px}
 #navDrawer .fuel-install-area{margin:0;padding:0;border:0}
+
+#navDrawer .fuel-install-action[hidden]{display:none!important}
