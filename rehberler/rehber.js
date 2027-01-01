@@ -350,6 +350,26 @@
   const sirala = $("sirala");
   const ozCheckWrap = $("ozChecks");
 
+  // These generated guide pages all use the same original controls. Move nodes,
+  // not copies, so keyboard semantics and existing action handlers stay intact.
+  const nearAction = $("btnYakin");
+  if (tabs && nearAction && !tabs.parentElement.classList.contains("guide-tab-actions")) {
+    const group = document.createElement("div");
+    group.className = "guide-tab-actions";
+    tabs.before(group);
+    group.append(tabs, nearAction);
+  }
+  const shareAction = $("btnPaylas"), waAction = $("btnWa");
+  if (list && shareAction && waAction && !shareAction.closest(".guide-share-actions")) {
+    const group = document.createElement("div");
+    group.className = "guide-share-actions";
+    group.setAttribute("role", "group");
+    group.setAttribute("aria-label", "Paylaşım");
+    list.after(group);
+    group.append(shareAction, waAction);
+  }
+
+
   let tab = "";       // "", "yakit", "sarj", "__MAP__"
   let chipM = "";     // hizli marka / ag secimi
   let chipOz = 0;     // hizli AC(32)/DC(16) secimi
@@ -638,6 +658,7 @@
       const o = Number(cb.dataset.o);
       const hide = (tab === "yakit" && o >= 16) || (tab === "sarj" && (o === 1 || o === 4 || o === 8));
       lbl.classList.toggle("hidden", hide);
+      lbl.classList.toggle("checked", cb.checked);
     });
   }
 
