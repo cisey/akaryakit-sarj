@@ -158,7 +158,7 @@ class FuelBrowser(unittest.TestCase):
                         self.assertEqual(p.locator('.drawer-atlases a').evaluate_all('(ls)=>ls.map(a=>a.href)'),want)
                         self.assertIn('Yakıt ve Şarj Atlası',p.locator('.nav-brand').inner_text())
                         self.assertTrue(p.locator('.nav-primary-link').is_visible())
-                        self.assertEqual(p.locator('.nav-quick-btn').count(),4)
+                        self.assertEqual(p.locator('.nav-quick-btn').count(),2)
                         self.assertTrue(all(a.bounding_box()['height']>=48 for a in p.locator('.drawer-atlases a').all()))
                         p.keyboard.press('Escape')
                         self.assertEqual(p.locator('#openNavBtn').get_attribute('aria-expanded'),'false')
@@ -321,6 +321,30 @@ class FuelBrowser(unittest.TestCase):
                     self.assertEqual(p.locator('#kIl').input_value(),'Kocaeli');self.assertEqual(p.locator('#kIlce').input_value(),'Derince');self.assertEqual(p.evaluate('kesfetHesapla().length'),n)
                     p.reload(wait_until='domcontentloaded');self.ready(p);self.assertEqual(p.locator('#kIl').input_value(),'Kocaeli');self.assertEqual(p.locator('#kIlce').input_value(),'Derince');self.assertEqual(p.evaluate('[S.tur,S.oz,S.markalar.size,S.cap,S.ag]'),['yakit',0,0,15,-1]);self.assertEqual(p.evaluate('kesfetHesapla().length'),n)
                     self.assertEqual(p.evaluate('gpsCalls'),{'get':0,'watch':0});c.close();self.contexts.remove(c)
+
+    def test_00_shared_header_all_pages(self):
+        for w in (390,1366):
+            for theme in ('light','dark'):
+                for path in ('','hakkinda.html','istasyonlar.html','rehberler/','rehberler/Gaziantep.html','rehberler/Gaziantep-Nizip.html'):
+                    with self.subTest(w=w,theme=theme,path=path):
+                        c=self.context(w=w); c.add_init_script(f"localStorage.setItem('tema','{theme}')")
+                        p=self.page(c,path); header=p.locator('.fuel-atlas-header'); header.wait_for()
+                        self.assertEqual(header.count(),1)
+                        self.assertEqual(header.locator('.fuel-header-title').inner_text(),'Yakıt ve Şarj Atlası')
+                        box=header.bounding_box(); menu=header.locator('#openNavBtn'); theme_btn=header.locator('button').last
+                        self.assertEqual(round(box['x']),0 if w==390 else 24)
+                        self.assertEqual(round(box['width']),w if w==390 else w-48)
+                        self.assertEqual(round(box['y']),0 if w==390 else 16)
+                        self.assertEqual(round(menu.bounding_box()['width']),44); self.assertEqual(round(theme_btn.bounding_box()['width']),44)
+                        self.assertEqual(theme_btn.inner_text(),'☾' if theme=='light' else '☀')
+                        theme_btn.click(); self.assertEqual(p.locator('html').get_attribute('data-tema'),'dark' if theme=='light' else 'light')
+                        menu.click(); drawer=p.locator('#navDrawer'); self.assertEqual(drawer.get_attribute('aria-hidden'),'false')
+                        self.assertEqual(drawer.locator('.drawer-atlases a').count(),4); self.assertEqual(drawer.locator('.drawer-atlases a').first.get_attribute('href'),'https://cisey.github.io/turkiye-atlasi/')
+                        self.assertEqual(drawer.locator('#navGuideSearch,#navGuideList,#navContextLink').count(),0)
+                        self.assertNotIn('Tüm Projeler',drawer.inner_text()); self.assertNotIn('Ana Uygulama',drawer.inner_text())
+                        p.keyboard.press('Escape'); self.assertEqual(drawer.get_attribute('aria-hidden'),'true'); self.assertTrue(menu.evaluate('(e)=>e===document.activeElement'))
+                        self.assertTrue(p.evaluate('document.documentElement.scrollWidth<=innerWidth'))
+                        c.close(); self.contexts.remove(c)
 
     def test_00_guide_action_placement_and_feature_pills(self):
         for tail in ('rehberler/Gaziantep.html','rehberler/Gaziantep-Nizip.html'):

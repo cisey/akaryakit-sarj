@@ -187,7 +187,6 @@ html:not([data-tema="light"]) #map .leaflet-tile-pane{filter:grayscale(85%) inve
         <span>📚 Tüm İl &amp; İlçe Sayfaları</span>
         <small id="navTotalMeta">81 İl →</small>
       </a>
-      <div id="navContextLink" class="nav-context-slot" style="display:none"></div>
       <div class="nav-section-label">Modlar</div>
       <div class="nav-quick-grid">
         <button type="button" class="nav-quick-btn" data-nav-mod="yakin">📍 Yakın</button>
@@ -197,15 +196,7 @@ html:not([data-tema="light"]) #map .leaflet-tile-pane{filter:grayscale(85%) inve
       </div>
       <div class="nav-quick-grid" style="margin-top:-2px">
         <a class="nav-quick-btn" href="./hakkinda.html" style="text-decoration:none">ℹ️ Hakkında</a>
-        <a class="nav-quick-btn" href="https://cisey.github.io/" style="text-decoration:none">← Tüm Projeler</a>
       </div>
-      <div class="nav-section-label">İl &amp; İlçe Sayfaları</div>
-      <div class="nav-search-wrap">
-        <span class="nav-search-icon" aria-hidden="true">🔍</span>
-        <input id="navGuideSearch" type="search" placeholder="İl veya ilçe ara (ör. Çankaya)..." autocomplete="off">
-        <button id="navGuideSearchClear" type="button" class="nav-clear" style="display:none" aria-label="Aramayı temizle">✕</button>
-      </div>
-      <div id="navGuideList" class="nav-guide-list"><p class="bos" style="padding:14px 4px">Yükleniyor…</p></div>
     </div>
   </nav>
 </div>
@@ -313,7 +304,7 @@ function kaydet(){if(!veriHazir())return;try{localStorage.setItem('akaryakit',JS
 // Tema
 function temaUygula(){
   const acik=document.documentElement.dataset.tema==='light';
-  $('temaBtn').textContent=acik?'🌙':'☀️';
+  $('temaBtn').textContent=acik?'☾':'☀';
   $('temaBtn').title=acik?'Koyu temaya geç':'Açık temaya geç';
   $('temaBtn').setAttribute('aria-label',$('temaBtn').title);
   const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=acik?'#f4f6f9':'#121722';
@@ -726,60 +717,10 @@ function haritaCiz(l,pasGec){
   else kadrajUygula(TR_SINIR,14);
 }
 // Sol açılır menü (81 il & 900 ilçe sayfaları)
-let dizinVerisi=null,dizinIstek=null,navSearchTimer=null;
-const navAcikIl=new Set();
-function dizinYukle(){
-  if(dizinVerisi)return Promise.resolve(dizinVerisi);
-  if(dizinIstek)return dizinIstek;
-  return dizinIstek=fetch('./rehberler/dizin.json').then(r=>{if(!r.ok)throw new Error();return r.json()}).then(raw=>{
-    const topIlce=raw.reduce((s,r)=>s+(r[4]?r[4].length:0),0);
-    $('navTotalMeta').textContent=`${raw.length} İl · ${topIlce} İlçe →`;
-    dizinVerisi=raw.map(r=>({
-      il:r[0],dosya:r[1],tot:(r[2]||0)+(r[3]||0),folded:fold(r[0]),
-      ilceler:(r[4]||[]).map(d=>({ad:d[0],dosya:d[1],tot:(d[2]||0)+(d[3]||0),folded:fold(d[0])}))
-    }));
-    return dizinVerisi;
-  }).catch(()=>{$('navGuideList').innerHTML='<p class="bos" style="padding:14px 4px">Liste yüklenemedi.</p>';dizinIstek=null;return null});
-}
-function renderNavContextLink(){
-  const slot=$('navContextLink');if(!slot)return;
-  const il=$('kIl')?$('kIl').value:'';
-  const ic=$('kIlce')?$('kIlce').value:'';
-  if(!il||!dizinVerisi){slot.style.display='none';slot.innerHTML='';return}
-  const ilObj=dizinVerisi.find(x=>x.il===il);
-  if(!ilObj){slot.style.display='none';slot.innerHTML='';return}
-  let href='./rehberler/'+ilObj.dosya,label=il+' Sayfasını Aç';
-  if(ic){
-    const dObj=ilObj.ilceler.find(d=>d.ad===ic);
-    if(dObj){href='./rehberler/'+dObj.dosya;label=ic+' ('+il+') Sayfasını Aç'}
-  }
-  slot.innerHTML=`<a class="nav-context-link" href="${esc(href)}"><span>📍 ${esc(label)}</span><span aria-hidden="true">→</span></a>`;
-  slot.style.display='flex';
-}
-function renderNavGuideList(rawQ){
-  if(!dizinVerisi)return;
-  const fq=fold(rawQ||'');
-  const secIl=$('kIl')?$('kIl').value:'';
-  if(!fq&&secIl)navAcikIl.add(secIl);
-  const ilHitN=fq?dizinVerisi.filter(x=>x.folded.includes(fq)).length:0;
-  const parts=[];
-  for(const item of dizinVerisi){
-    const ilHit=!fq||item.folded.includes(fq);
-    const distHits=fq?item.ilceler.filter(d=>d.folded.includes(fq)):[];
-    if(fq&&!ilHit&&!distHits.length)continue;
-    const isExp=fq?(distHits.length>0||(ilHit&&item.ilceler.length>0&&ilHitN<=3)):navAcikIl.has(item.il);
-    const shown=fq&&!ilHit?distHits:item.ilceler;
-    const tog=item.ilceler.length?`<button type="button" class="nav-prov-toggle" data-nav-prov="${esc(item.il)}" aria-expanded="${isExp?'true':'false'}">${item.ilceler.length} ${isExp?'▴':'▾'}</button>`:'';
-    const dHtml=isExp&&shown.length?`<div class="nav-dist-list">${shown.map(d=>`<a class="nav-dist-link${fq&&d.folded.includes(fq)?' hit':''}" href="./rehberler/${esc(d.dosya)}">${esc(d.ad)} <span>(${d.tot})</span></a>`).join('')}</div>`:'';
-    parts.push(`<div class="nav-prov-item"><div class="nav-prov-row"><a class="nav-prov-link" href="./rehberler/${esc(item.dosya)}"><span>${esc(item.il)}</span><span class="nav-cnt">${item.tot}</span></a>${tog}</div>${dHtml}</div>`);
-  }
-  $('navGuideList').innerHTML=parts.length?parts.join(''):'<p class="bos" style="padding:12px 4px">Eşleşen il veya ilçe bulunamadı.</p>';
-}
 function openNavDrawer(){
   const d=$('navDrawer');if(!d)return;
   d.classList.add('open');d.setAttribute('aria-hidden','false');$('openNavBtn').setAttribute('aria-expanded','true');
   window.__atlasFuelDrawerModal?.open(d);
-  dizinYukle().then(v=>{if(v){renderNavContextLink();renderNavGuideList($('navGuideSearch').value)}});
 }
 function closeNavDrawer(){
   const d=$('navDrawer');if(!d)return;
@@ -790,17 +731,6 @@ $('openNavBtn').onclick=openNavDrawer;
 $('closeNavBtn').onclick=closeNavDrawer;
 document.querySelectorAll('[data-close-nav]').forEach(el=>el.addEventListener('click',closeNavDrawer));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('navDrawer').classList.contains('open'))closeNavDrawer()});
-$('navGuideSearch').addEventListener('input',()=>{
-  const v=$('navGuideSearch').value;$('navGuideSearchClear').style.display=v?'':'none';
-  clearTimeout(navSearchTimer);navSearchTimer=setTimeout(()=>renderNavGuideList(v),120);
-});
-$('navGuideSearchClear').onclick=()=>{clearTimeout(navSearchTimer);$('navGuideSearch').value='';$('navGuideSearchClear').style.display='none';renderNavGuideList('')};
-$('navGuideList').onclick=e=>{
-  const btn=e.target.closest('.nav-prov-toggle');if(!btn)return;
-  const prov=btn.dataset.navProv;if(!prov)return;
-  if(navAcikIl.has(prov))navAcikIl.delete(prov);else navAcikIl.add(prov);
-  renderNavGuideList($('navGuideSearch').value);
-};
 document.querySelectorAll('[data-nav-mod]').forEach(btn=>btn.addEventListener('click',()=>{
   const m=btn.dataset.navMod;closeNavDrawer();
   $('baslaKart').style.display='none';$('sonuc').style.display='';S.mod=m;
