@@ -85,10 +85,17 @@
       <div class="nav-drawer-backdrop" data-close-nav="true"></div>
       <nav class="nav-drawer-panel" aria-label="İl ve ilçe sayfaları menüsü">
         <div class="nav-drawer-head">
-          <div class="nav-brand"><span aria-hidden="true">⛽</span><span>Yakıt &amp; Şarj Radarı</span></div>
+          <div class="nav-brand"><span aria-hidden="true">⛽</span><span>Yakıt ve Şarj Atlası</span></div>
           <button id="closeNavBtn" type="button" class="nav-close" aria-label="Menüyü kapat">✕</button>
         </div>
         <div class="nav-drawer-body">
+          <section class="drawer-atlases" aria-labelledby="otherAtlasesTitle">
+            <h3 id="otherAtlasesTitle">Diğer atlaslar</h3>
+            <a href="https://cisey.github.io/turkiye-atlasi/" target="_blank" rel="noopener noreferrer" style="--atlas-color:#0369a1">Türkiye Atlası <span aria-hidden="true">↗</span></a>
+            <a href="https://cisey.github.io/gezi/" target="_blank" rel="noopener noreferrer" style="--atlas-color:#16a34a">Gezi Atlası <span aria-hidden="true">↗</span></a>
+            <a href="https://cisey.github.io/yemek/" target="_blank" rel="noopener noreferrer" style="--atlas-color:#ea580c">Lezzet Atlası <span aria-hidden="true">↗</span></a>
+            <a href="https://cisey.github.io/konaklama/" target="_blank" rel="noopener noreferrer" style="--atlas-color:#b45309">Konaklama Atlası <span aria-hidden="true">↗</span></a>
+          </section>
           <a href="./index.html" class="nav-primary-link">
             <span>📚 Tüm İl &amp; İlçe Sayfaları</span>
             <small id="navTotalMeta">81 İl →</small>

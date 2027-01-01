@@ -136,6 +136,29 @@ class FuelBrowser(unittest.TestCase):
                     self.assertEqual(p.locator('#openNavBtn').get_attribute('aria-expanded'),'false')
                     p.close()
 
+    def test_00_guide_atlases_drawer(self):
+        want=['https://cisey.github.io/turkiye-atlasi/',
+              'https://cisey.github.io/gezi/',
+              'https://cisey.github.io/yemek/',
+              'https://cisey.github.io/konaklama/']
+        for tail in ('rehberler/index.html','rehberler/Gaziantep.html','rehberler/Gaziantep-Nizip.html'):
+            for width in (390,1366):
+                for theme in ('light','dark'):
+                    with self.subTest(tail=tail,width=width,theme=theme):
+                        c=self.context(w=width)
+                        c.add_init_script(f"localStorage.setItem('tema','{theme}')")
+                        p=self.page(c,tail)
+                        p.locator('#openNavBtn').click()
+                        p.locator('.drawer-atlases h3').wait_for(state='visible')
+                        self.assertEqual(p.locator('.drawer-atlases a').evaluate_all('(ls)=>ls.map(a=>a.href)'),want)
+                        self.assertIn('Yakıt ve Şarj Atlası',p.locator('.nav-brand').inner_text())
+                        self.assertTrue(p.locator('.nav-primary-link').is_visible())
+                        self.assertEqual(p.locator('.nav-quick-btn').count(),4)
+                        self.assertTrue(all(a.bounding_box()['height']>=48 for a in p.locator('.drawer-atlases a').all()))
+                        p.keyboard.press('Escape')
+                        self.assertEqual(p.locator('#openNavBtn').get_attribute('aria-expanded'),'false')
+                        p.close()
+
     def test_01_route_privacy(self):
         c=self.context();p=self.page(c);self.ready(p);p.locator('#rotaAcBtn').click()
         self.assertEqual(self.requests,[])

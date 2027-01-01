@@ -48,8 +48,13 @@ class AtlasFamilyTests(unittest.TestCase):
             ('https://cisey.github.io/konaklama/','#b45309'),
         ])
         self.assertEqual(drawer.count('rel="noopener noreferrer"'),4)
-        self.assertIn('border-inline-start:4px solid var(--atlas-color)',index)
-        self.assertIn('min-height:48px',index)
+        css=(ROOT/'atlas-family.css').read_text(encoding='utf8')
+        self.assertIn('border-inline-start:4px solid var(--atlas-color)',css)
+        self.assertIn('min-height:48px',css)
+        guide=(ROOT/'rehberler'/'rehber.js').read_text(encoding='utf8')
+        guide_drawer=guide.split('<section class="drawer-atlases"',1)[1].split('</section>',1)[0]
+        self.assertEqual(re.findall(r'href="([^"]+)"[^>]+style="--atlas-color:([^"]+)"',guide_drawer),links)
+        self.assertIn('Yakıt ve Şarj Atlası</span>',guide)
 
     def test_type_marker_uses_existing_data(self):
         index=(ROOT/'index.html').read_text(encoding='utf8')
