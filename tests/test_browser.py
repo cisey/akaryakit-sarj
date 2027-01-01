@@ -17,6 +17,8 @@ MAP_FILES={n:LIB/n for n in ('leaflet.js','leaflet.css','leaflet.markercluster.j
 class Handler(http.server.SimpleHTTPRequestHandler):
     old=False
     broken_charge=False
+    broken_fuel=False
+    delay_fuel=False
     delay_charge=False
     def __init__(self,*a,**kw):super().__init__(*a,directory=str(ROOT),**kw)
     def log_message(self,*a):pass
@@ -34,6 +36,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.respond(b'<!doctype html><script>navigator.serviceWorker.register("sw.js")</script>');return
         if Handler.old and path=='/sw.js':
             self.respond((ROOT/'tests/fixtures/sw-v11.js').read_bytes(),'application/javascript');return
+        if Handler.delay_fuel and path=='/istasyonlar_yakit.json':time.sleep(1)
+        if Handler.broken_fuel and path=='/istasyonlar_yakit.json':
+            self.respond(b'[]','application/json');return
         if Handler.delay_charge and path=='/istasyonlar_sarj.json':time.sleep(1)
         if Handler.broken_charge and path=='/istasyonlar_sarj.json':
             self.respond(b'[]','application/json');return
@@ -53,7 +58,7 @@ class FuelBrowser(unittest.TestCase):
     def tearDownClass(cls):
         cls.browser.close();cls.pw.stop();cls.srv.shutdown();cls.srv.server_close()
     def setUp(self):
-        Handler.old=False;Handler.broken_charge=False;Handler.delay_charge=False;self.contexts=[];self.errors=[];self.requests=[]
+        Handler.old=False;Handler.broken_charge=False;Handler.delay_charge=False;Handler.broken_fuel=False;Handler.delay_fuel=False;self.contexts=[];self.errors=[];self.requests=[]
     def tearDown(self):
         for c in self.contexts:c.close()
         self.assertFalse(self.errors,self.errors)
@@ -96,14 +101,14 @@ class FuelBrowser(unittest.TestCase):
     def ready(self,p,t='yakit'):
         p.wait_for_function("(t)=>typeof HAZIR!=='undefined'&&HAZIR[t]&&veriHazir()",arg=t,timeout=20000)
     def explore(self,p):
-        p.locator('#kesfetAcBtn').click();p.wait_for_selector('#liste .row')
+        p.locator('#modSeg [data-m=kesfet]').click();p.wait_for_selector('#liste .row')
     def filters(self,p):
         if not p.locator('#filtreKutu').is_visible():p.locator('#filtreBtn').click()
     def sw_ready(self,p):
         p.evaluate('() => navigator.serviceWorker.ready')
         p.wait_for_function('() => !!navigator.serviceWorker.controller',timeout=30000)
     def manual_route(self,p):
-        p.locator('#rotaAcBtn').click()
+        p.locator('#modSeg [data-m=rota]').click()
         p.locator('#rNe').fill('Başlangıç');p.locator('#rNr').fill('Varış');p.locator('#rotaBtn').click()
         p.wait_for_function('()=>!!R.pts',timeout=15000)
 
@@ -233,8 +238,73 @@ class FuelBrowser(unittest.TestCase):
                         self.assertEqual(p.evaluate("document.activeElement.id"),'openNavBtn')
                         p.close()
 
+    def test_00_default_gaziantep_explore_and_remembered_city(self):
+        for width in (390,1366):
+            for theme in ('light','dark'):
+                with self.subTest(width=width,theme=theme):
+                    c=self.context(w=width,leaflet=True)
+                    c.add_init_script(f"if(!localStorage.getItem('tema'))localStorage.setItem('tema','{theme}')")
+                    Handler.delay_fuel=True
+                    p=self.page(c)
+                    self.assertTrue(p.locator('#sonuc').is_visible())
+                    self.assertFalse(p.locator('#baslaKart').is_visible())
+                    self.assertEqual(p.locator('#kIl').input_value(),'Gaziantep')
+                    self.assertEqual(p.locator('#kIlce').input_value(),'')
+                    self.assertEqual(p.evaluate('gpsCalls'),{'get':0,'watch':0})
+                    self.ready(p); Handler.delay_fuel=False
+                    p.wait_for_selector('#liste .row')
+                    self.assertEqual(p.evaluate('S.mod'),'kesfet')
+                    self.assertEqual(p.evaluate('S.tur'),'yakit')
+                    self.assertEqual(p.evaluate('S.markalar.size'),0)
+                    self.assertEqual(p.locator('#kIl option').count(),82)
+                    self.assertEqual(p.evaluate('kesfetHesapla().length'),163)
+                    self.assertEqual(p.locator('#liste .row').count(),30)
+                    self.assertTrue(p.evaluate("kesfetHesapla().every(o=>o.x[6]==='Gaziantep'&&o.x[8]===0)"))
+                    p.locator('#btnHarita').click()
+                    count=p.evaluate('kesfetHesapla().filter(o=>!konumSupheli(o.x)).length')
+                    p.wait_for_function('(n)=>kume&&kume.getLayers().length===n',arg=count)
+                    p.locator('#btnListe').click()
+                    p.locator('#kAra').fill('zzzzzzzzzzzzz')
+                    p.wait_for_function("document.querySelectorAll('#liste .row').length===0")
+                    self.assertIn('Bu aramada istasyon yok.',p.locator('#liste').inner_text())
+                    p.locator('#kAra').fill('');p.wait_for_selector('#liste .row')
+                    p.locator('#kIl').select_option('Kocaeli');p.locator('#kIlce').select_option('Derince')
+                    p.wait_for_selector('#liste .row')
+                    n=p.evaluate('kesfetHesapla().length');self.assertGreater(n,0)
+                    p.reload(wait_until='domcontentloaded');self.ready(p)
+                    self.assertEqual(p.locator('#kIl').input_value(),'Kocaeli')
+                    self.assertEqual(p.locator('#kIlce').input_value(),'Derince')
+                    self.assertEqual(p.evaluate('kesfetHesapla().length'),n)
+                    self.assertEqual(p.evaluate('gpsCalls'),{'get':0,'watch':0})
+                    p.locator('#kIl').select_option('')
+                    p.reload(wait_until='domcontentloaded');self.ready(p)
+                    self.assertEqual(p.locator('#kIl').input_value(),'')
+                    self.assertEqual(p.evaluate('kesfetHesapla().length'),8461)
+                    self.assertEqual(p.evaluate('document.documentElement.scrollWidth'),width)
+                    p.close()
+
+    def test_00_default_explore_deep_link_and_initial_error(self):
+        c=self.context();c.add_init_script("localStorage.setItem('akaryakit-sarj-kesfet-yer-v1',JSON.stringify({il:'Gaziantep',ilce:'Nizip'}));localStorage.setItem('akaryakit',JSON.stringify({tur:'sarj'}))")
+        p=self.page(c,'#kesfet=Kocaeli');self.ready(p,'sarj')
+        self.assertEqual(p.locator('#kIl').input_value(),'Kocaeli')
+        self.assertEqual(p.locator('#kIlce').input_value(),'')
+        self.assertEqual(p.evaluate('S.tur'),'sarj')
+        self.assertTrue(p.evaluate("kesfetHesapla().length>0&&kesfetHesapla().every(o=>o.x[8]===1&&o.x[6]==='Kocaeli')"))
+        self.assertEqual(p.evaluate('gpsCalls'),{'get':0,'watch':0})
+        p.locator('#kIl').select_option('Gaziantep');self.assertFalse('#kesfet=' in p.url)
+        p.close()
+        c2=self.context();Handler.broken_fuel=True
+        p=self.page(c2);p.wait_for_selector('#veriTekrar',timeout=15000)
+        self.assertEqual(p.locator('#kIl').input_value(),'Gaziantep')
+        self.assertEqual(p.locator('#liste .row').count(),0)
+        self.assertEqual(p.evaluate('gpsCalls'),{'get':0,'watch':0})
+        Handler.broken_fuel=False;p.locator('#veriTekrar').click();self.ready(p)
+        self.assertEqual(p.locator('#kIl').input_value(),'Gaziantep')
+        self.assertEqual(p.evaluate('kesfetHesapla().length'),163)
+        p.close()
+
     def test_01_route_privacy(self):
-        c=self.context();p=self.page(c);self.ready(p);p.locator('#rotaAcBtn').click()
+        c=self.context();p=self.page(c);self.ready(p);p.locator('#modSeg [data-m=rota]').click()
         self.assertEqual(self.requests,[])
         p.locator('#rNr').fill('Varış');p.locator('#rotaBtn').click()
         self.assertIn('Başlangıç yerini',p.locator('#rotaBilgi').inner_text())
@@ -335,7 +405,7 @@ class FuelBrowser(unittest.TestCase):
         self.assertFalse(p.evaluate("location.href.includes('offline')"))
 
     def test_08_mix_filters_and_restore(self):
-        c=self.context();p=self.page(c);self.ready(p);self.explore(p);self.filters(p)
+        c=self.context();p=self.page(c);self.ready(p);self.explore(p);p.locator('#kIl').select_option('');self.filters(p)
         p.locator('#turChips [data-t=hepsi]').click();self.ready(p,'sarj')
         p.locator('#markaChips [data-b="0"]').click()
         zes=p.evaluate("BR.findIndex((b,i)=>i>=FN&&b[0].toLowerCase()==='zes')")
@@ -377,7 +447,7 @@ class FuelBrowser(unittest.TestCase):
         self.assertIn('Harita yüklenemedi',p.locator('[role=status]').last.inner_text())
 
     def test_11_unlimited_map_markers(self):
-        c=self.context(w=1366,h=768,leaflet=True,cluster=False);p=self.page(c);self.ready(p);self.explore(p)
+        c=self.context(w=1366,h=768,leaflet=True,cluster=False);p=self.page(c);self.ready(p);self.explore(p);p.locator('#kIl').select_option('')
         p.locator('#btnHarita').click()
         p.wait_for_function('()=>!!kume&&kume.getLayers().length>400')
         self.assertEqual(p.evaluate('kume.getLayers().length'),p.evaluate('kesfetHesapla().filter(o=>!konumSupheli(o.x)).length'))
@@ -397,7 +467,7 @@ class FuelBrowser(unittest.TestCase):
             self.assertEqual(p.evaluate('kat.getLayers().length-1'),limit)
 
     def test_11b_actual_cluster_full_data(self):
-        c=self.context(w=1366,h=768,leaflet=True,cluster=True);p=self.page(c);self.ready(p);self.explore(p)
+        c=self.context(w=1366,h=768,leaflet=True,cluster=True);p=self.page(c);self.ready(p);self.explore(p);p.locator('#kIl').select_option('')
         p.locator('#btnHarita').click()
         expected=p.evaluate("kesfetHesapla().filter(o=>!konumSupheli(o.x)).length")
         p.wait_for_function("(n)=>typeof L.markerClusterGroup==='function'&&kume&&kume.getLayers().length===n",arg=expected,timeout=30000)
