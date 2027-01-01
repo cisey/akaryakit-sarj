@@ -14,6 +14,52 @@
   }
   syncThemeColor();
   new MutationObserver(syncThemeColor).observe(document.documentElement, { attributes: true, attributeFilter: ['data-tema'] });
+  // The root app and generated guides share one modal drawer keyboard contract.
+  let activeDrawer = null, opener = null, focusFrame = 0;
+  const previousInert = new Map();
+  function drawerTabbables(drawer) {
+    return [...drawer.querySelectorAll('a[href],button,input,select,textarea,[tabindex]')]
+      .filter(el => !el.disabled && el.tabIndex >= 0 && !el.closest('[inert]') &&
+        el.getClientRects().length && getComputedStyle(el).visibility === 'visible');
+  }
+  function restoreDrawerFocus(drawer) {
+    if (activeDrawer !== drawer) return;
+    cancelAnimationFrame(focusFrame);
+    const target = opener;
+    activeDrawer = null; opener = null;
+    previousInert.forEach((value, el) => { el.inert = value; });
+    previousInert.clear();
+    if (target && target.isConnected) target.focus({ preventScroll: true });
+  }
+  function activateDrawer(drawer) {
+    if (!drawer || activeDrawer === drawer) return;
+    if (activeDrawer) restoreDrawerFocus(activeDrawer);
+    activeDrawer = drawer; opener = document.getElementById('openNavBtn');
+    for (const el of document.body.children) {
+      if (el === drawer || el.matches('script,style,link,template,noscript')) continue;
+      previousInert.set(el, el.inert); el.inert = true;
+    }
+    const focusClose = () => {
+      if (activeDrawer !== drawer) return;
+      const close = drawer.querySelector('#closeNavBtn') || drawerTabbables(drawer)[0];
+      if (close && getComputedStyle(close).visibility === 'visible') close.focus({ preventScroll: true });
+      else focusFrame = requestAnimationFrame(focusClose);
+    };
+    focusClose();
+  }
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Tab' || !activeDrawer) return;
+    const items = drawerTabbables(activeDrawer);
+    if (!items.length) { event.preventDefault(); return; }
+    const first = items[0], last = items.at(-1), current = document.activeElement;
+    if (!items.includes(current) || (event.shiftKey ? current === first : current === last)) {
+      event.preventDefault(); (event.shiftKey ? last : first).focus();
+    }
+  });
+  window.__atlasFuelDrawerModal = { open: activateDrawer, close: restoreDrawerFocus };
+  // Guides may dynamically load this script just after the menu has opened.
+  const currentDrawer = document.getElementById('navDrawer');
+  if (currentDrawer?.classList.contains('open')) activateDrawer(currentDrawer);
   function apply() {
     const mode = preference || (media.matches ? 'desktop' : 'mobile');
     const previous = document.documentElement.dataset.atlasLayout;

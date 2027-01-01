@@ -179,7 +179,7 @@ class FuelBrowser(unittest.TestCase):
                     self.explore(p);p.locator('#kIl').select_option(label='Adana')
                     p.locator('#kIlce').select_option(label='Aladağ')
                     p.locator('#kAra').fill('ZAMBIL')
-                    p.wait_for_function("(n)=>[...document.querySelectorAll('#liste .nm')].some(el=>el.textContent===n)",arg=long_name,timeout=5000)
+                    p.wait_for_function("(n)=>{const a=[...document.querySelectorAll('#liste .nm')];return a.length===1&&a[0].textContent===n}",arg=long_name,timeout=5000)
                     self.assertTrue(p.locator('#liste .nm').filter(has_text=long_name).is_visible())
                     self.assertEqual(p.evaluate('document.documentElement.scrollWidth'),width)
                     p.locator('#temaBtn').click();other=palette['dark' if theme=='light' else 'light']
@@ -196,6 +196,42 @@ class FuelBrowser(unittest.TestCase):
                     p.goto(self.url+'istasyonlar.html',wait_until='domcontentloaded')
                     p.wait_for_function("(v)=>document.querySelector('meta[name=theme-color]').content===v",arg=other,timeout=5000)
                     p.close()
+
+    def test_00_drawer_keyboard_modal_focus(self):
+        for tail in ('','rehberler/index.html','rehberler/Gaziantep.html','rehberler/Gaziantep-Nizip.html'):
+            for width in (390,1366):
+                for theme in ('light','dark'):
+                    with self.subTest(tail=tail,width=width,theme=theme):
+                        c=self.context(w=width)
+                        c.add_init_script(f"localStorage.setItem('tema','{theme}')")
+                        p=self.page(c,tail)
+                        p.wait_for_function("!!window.__atlasFuelDrawerModal")
+                        p.evaluate("()=>{const e=document.createElement('div');e.id='existing-inert-test';e.inert=true;document.body.append(e)}")
+                        p.locator('#openNavBtn').focus()
+                        p.keyboard.press('Enter')
+                        p.wait_for_function("document.activeElement.id==='closeNavBtn'")
+                        self.assertEqual(p.locator('#navDrawer').get_attribute('role'),'dialog')
+                        self.assertEqual(p.locator('#navDrawer').get_attribute('aria-modal'),'true')
+                        self.assertTrue(p.locator('#openNavBtn').evaluate("e=>!!e.closest('[inert]')"))
+                        p.keyboard.press('Tab')
+                        self.assertEqual(p.evaluate("document.activeElement.href"),'https://cisey.github.io/turkiye-atlasi/')
+                        p.keyboard.press('Shift+Tab')
+                        self.assertEqual(p.evaluate("document.activeElement.id"),'closeNavBtn')
+                        p.keyboard.press('Shift+Tab')
+                        self.assertTrue(p.evaluate("!!document.activeElement.closest('#navDrawer')"))
+                        self.assertNotEqual(p.evaluate("document.activeElement.id"),'closeNavBtn')
+                        p.keyboard.press('Tab')
+                        self.assertEqual(p.evaluate("document.activeElement.id"),'closeNavBtn')
+                        p.keyboard.press('Escape')
+                        self.assertEqual(p.locator('#navDrawer').get_attribute('aria-hidden'),'true')
+                        self.assertEqual(p.evaluate("document.activeElement.id"),'openNavBtn')
+                        self.assertFalse(p.locator('#openNavBtn').evaluate("e=>!!e.closest('[inert]')"))
+                        self.assertTrue(p.locator('#existing-inert-test').evaluate('e=>e.inert'))
+                        p.locator('#openNavBtn').click()
+                        p.wait_for_function("document.activeElement.id==='closeNavBtn'")
+                        p.locator('#closeNavBtn').click()
+                        self.assertEqual(p.evaluate("document.activeElement.id"),'openNavBtn')
+                        p.close()
 
     def test_01_route_privacy(self):
         c=self.context();p=self.page(c);self.ready(p);p.locator('#rotaAcBtn').click()

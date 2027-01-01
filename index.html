@@ -168,7 +168,7 @@ html:not([data-tema="light"]) #map .leaflet-tile-pane{filter:grayscale(85%) inve
 <p data-atlas-footer-links style="margin:.65rem 0 0;line-height:1.6;text-align:center;font-size:.82rem"><a href="https://cisey.github.io/" style="color:inherit;text-decoration:underline;text-underline-offset:.15em">Tüm projeler</a> <span aria-hidden="true">·</span> <a href="https://github.com/cisey/akaryakit-sarj" style="color:inherit;text-decoration:underline;text-underline-offset:.15em">GitHub</a></p>
 </footer>
 </div>
-<div id="navDrawer" class="nav-drawer" aria-hidden="true">
+<div id="navDrawer" class="nav-drawer" role="dialog" aria-modal="true" aria-label="Yakıt ve Şarj Atlası menüsü" aria-hidden="true">
   <div class="nav-drawer-backdrop" data-close-nav="true"></div>
   <nav class="nav-drawer-panel" aria-label="Site menüsü ve ilçe sayfaları">
     <div class="nav-drawer-head">
@@ -742,10 +742,12 @@ function renderNavGuideList(rawQ){
 function openNavDrawer(){
   const d=$('navDrawer');if(!d)return;
   d.classList.add('open');d.setAttribute('aria-hidden','false');$('openNavBtn').setAttribute('aria-expanded','true');
+  window.__atlasFuelDrawerModal?.open(d);
   dizinYukle().then(v=>{if(v){renderNavContextLink();renderNavGuideList($('navGuideSearch').value)}});
 }
 function closeNavDrawer(){
   const d=$('navDrawer');if(!d)return;
+  window.__atlasFuelDrawerModal?.close(d);
   d.classList.remove('open');d.setAttribute('aria-hidden','true');$('openNavBtn').setAttribute('aria-expanded','false');
 }
 $('openNavBtn').onclick=openNavDrawer;

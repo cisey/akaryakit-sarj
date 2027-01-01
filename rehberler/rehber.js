@@ -81,6 +81,9 @@
     drawer.id = "navDrawer";
     drawer.className = "nav-drawer";
     drawer.setAttribute("aria-hidden", "true");
+    drawer.setAttribute("role", "dialog");
+    drawer.setAttribute("aria-modal", "true");
+    drawer.setAttribute("aria-label", "Yakıt ve Şarj Atlası menüsü");
     drawer.innerHTML = `
       <div class="nav-drawer-backdrop" data-close-nav="true"></div>
       <nav class="nav-drawer-panel" aria-label="İl ve ilçe sayfaları menüsü">
@@ -249,12 +252,14 @@
       drawer.classList.add("open");
       drawer.setAttribute("aria-hidden", "false");
       openBtn.setAttribute("aria-expanded", "true");
+      window.__atlasFuelDrawerModal?.open(drawer);
       loadDizin().then((d) => {
         if (d) renderDrawerList(searchEl ? searchEl.value : "");
       });
     }
 
     function closeDrawer() {
+      window.__atlasFuelDrawerModal?.close(drawer);
       drawer.classList.remove("open");
       drawer.setAttribute("aria-hidden", "true");
       openBtn.setAttribute("aria-expanded", "false");
