@@ -111,9 +111,9 @@ html:not([data-tema="light"]) #map .leaflet-tile-pane{filter:grayscale(85%) inve
 </head><body><div class="kap">
 <div class="ust"><div class="ust-sol"><button class="pill nav-menu-btn" id="openNavBtn" type="button" aria-label="İl ve ilçe menüsü" aria-controls="navDrawer" aria-expanded="false" title="Menü ve İl/İlçe Sayfaları">☰</button><h1 style="margin:0">⛽ Yakıt ve Şarj Atlası</h1></div><button class="pill" id="temaBtn" aria-label="Açık temaya geç">☀️</button></div>
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><a class="pill" href="https://cisey.github.io/" style="text-decoration:none">← Ana sayfa</a><a class="pill" href="./istasyonlar.html" style="text-decoration:none">İstasyon Kartları</a><a class="pill" href="./rehberler/" style="text-decoration:none">📚 İl / İlçe Sayfaları</a><button class="pill on" id="kurBtn" style="display:none">📲 Ana ekrana ekle</button></div>
-<div class="durum" id="durum" role="status">Konumun aranıyor…</div>
+<div class="durum" id="durum" role="status">İstasyon listesi yükleniyor…</div>
 
-<div class="kart" id="baslaKart">
+<div class="kart" id="baslaKart" style="display:none">
   <p>Yolda giderken konumun canlı takip edilir; istasyonlar mesafeye göre sıralanır, gittiğin yönün <b>önünde</b> kalanlar ayrıca görülebilir. Yakın ve Önümde hesapları cihazında yapılır. Güzergâh ve harita gibi dış hizmetler için <a href="hakkinda.html#gizlilik">gizlilik açıklamasına</a> bak.</p>
   <div class="btns">
     <button class="ana" id="konumBtn">📍 Canlı Konumumu Kullan</button>
@@ -123,16 +123,16 @@ html:not([data-tema="light"]) #map .leaflet-tile-pane{filter:grayscale(85%) inve
   </div>
 </div>
 
-<div id="sonuc" style="display:none">
+<div id="sonuc">
   <div class="seg" id="modSeg">
-    <button data-m="yakin" class="on">📍 Yakın</button>
+    <button data-m="yakin">📍 Yakın</button>
     <button data-m="once">🧭 Önümde</button>
     <button data-m="rota">🛣️ Güzergâh</button>
-    <button data-m="kesfet">🔍 Keşfet</button>
+    <button data-m="kesfet" class="on">🔍 Keşfet</button>
   </div>
-  <div class="kart" id="kesfetPanel" style="display:none">
+  <div class="kart" id="kesfetPanel">
     <input class="inp" id="kAra" type="search" placeholder="🔍 İstasyon, il, ilçe veya marka ara…" style="width:100%;margin-bottom:8px">
-    <div class="btns"><select class="inp" id="kIl"><option value="">Tüm iller</option></select><select class="inp" id="kIlce" disabled><option value="">Tüm ilçeler</option></select></div>
+    <div class="btns"><select class="inp" id="kIl" disabled><option value="">Tüm iller</option><option selected>Gaziantep</option></select><select class="inp" id="kIlce" disabled><option value="">Tüm ilçeler</option></select></div>
     <div class="yon" id="kBilgi" style="margin:8px 0 0"></div>
   </div>
   <div class="kart" id="rotaPanel" style="display:none">
@@ -269,8 +269,33 @@ function km(a,b,c,d){const dl=rad(c-a),dg=rad(d-b),h=Math.sin(dl/2)**2+Math.cos(
 function bearing(a,b,c,d){const y=Math.sin(rad(d-b))*Math.cos(rad(c)),x=Math.cos(rad(a))*Math.sin(rad(c))-Math.sin(rad(a))*Math.cos(rad(c))*Math.cos(rad(d-b));return (deg(Math.atan2(y,x))+360)%360}
 const fark=(a,b)=>{let d=((a-b+540)%360)-180;return d};
 const mesafe=d=>d<1?Math.round(d*1000)+' m':d.toFixed(1).replace('.',',')+' km';
-const S={konum:null,yon:null,hiz:null,mod:'yakin',cap:15,markalar:new Set(),oz:0,tur:'yakit',ag:-1,adet:30,gorunum:'liste',izle:null,secimModu:false,onceki:null,son:0};
+const konumBaglantisi=new URLSearchParams(location.search).get('mod')==='konum';
+const S={konum:null,yon:null,hiz:null,mod:konumBaglantisi?'yakin':'kesfet',cap:15,markalar:new Set(),oz:0,tur:'yakit',ag:-1,adet:30,gorunum:'liste',izle:null,secimModu:false,onceki:null,son:0};
 try{const k=JSON.parse(localStorage.getItem('akaryakit')||'{}');if(k.markalar)S.markalar=new Set(k.markalar);if(k.cap)S.cap=k.cap;if(k.oz)S.oz=k.oz;if(['yakit','sarj','hepsi'].includes(k.tur))S.tur=k.tur;if(k.agAd)S.agAd=k.agAd}catch(e){}
+// A separate, local-only explore preference; empty city is an explicit "all provinces" choice.
+const KESFET_YER_KEY='akaryakit-sarj-kesfet-yer-v1',VARSAYILAN_IL='Gaziantep';
+let sonKesfetYeri=null,derinBaglantiIl='';
+try{
+  const yer=JSON.parse(localStorage.getItem(KESFET_YER_KEY)||'null');
+  if(yer&&typeof yer.il==='string'&&yer.il.length<=80&&typeof yer.ilce==='string'&&yer.ilce.length<=80)sonKesfetYeri=yer;
+}catch(e){}
+if(location.hash.startsWith('#kesfet='))try{derinBaglantiIl=decodeURIComponent(location.hash.slice(8))}catch(e){}
+function kesfetYeriKaydet(hashTemizle=true){
+  try{localStorage.setItem(KESFET_YER_KEY,JSON.stringify({il:$('kIl').value,ilce:$('kIlce').value}))}catch(e){}
+  if(hashTemizle&&location.hash.startsWith('#kesfet='))try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+}
+function acilisYeriHazirla(){
+  const il=derinBaglantiIl||sonKesfetYeri?.il;
+  const hedef=il===undefined||il===null?VARSAYILAN_IL:il;
+  const ilce=derinBaglantiIl?'':sonKesfetYeri?.ilce||'';
+  $('kIl').replaceChildren(new Option('Tüm iller',''));
+  if(hedef)$('kIl').add(new Option(hedef,hedef));
+  $('kIl').value=hedef;
+  $('kIlce').replaceChildren(new Option('Tüm ilçeler',''));
+  if(hedef&&ilce){$('kIlce').add(new Option(ilce,ilce));$('kIlce').value=ilce}
+  document.querySelectorAll('#modSeg button').forEach(x=>x.classList.toggle('on',x.dataset.m===S.mod));
+}
+acilisYeriHazirla();
 const akaryakitMarkasiAktif=()=>S.tur!=='sarj'&&S.markalar.size>0;
 function suz(x){
   const ev=x[8]===1;
@@ -309,7 +334,7 @@ function turVerisiIleYenile(){
     veriHata=true;$('baslaKart').style.display='none';$('sonuc').style.display='';ciz();return false;
   });
 }
-function temizle(){S.agAd='';$('kAra').value='';$('kIl').value='';ilceDoldur();S.markalar.clear();S.oz=0;S.cap=15;S.tur='yakit';S.ag=-1;$('agSel').value='-1';S.adet=30;kaydet();turVerisiIleYenile()}
+function temizle(){S.agAd='';$('kAra').value='';$('kIl').value='';ilceDoldur();kesfetYeriKaydet();S.markalar.clear();S.oz=0;S.cap=15;S.tur='yakit';S.ag=-1;$('agSel').value='-1';S.adet=30;kaydet();turVerisiIleYenile()}
 $('temizleBtn').onclick=temizle;
 $('filtreBtn').onclick=()=>{const k=$('filtreKutu');k.style.display=k.style.display==='none'?'':'none'};
 function aktifFiltreleriYaz(){
@@ -606,7 +631,18 @@ function kesfetHazirla(){
   const eskiIl=$('kIl').value,eskiIlce=$('kIlce').value;
   const iller=[...new Set(D.map(x=>x[6]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'tr'));
   $('kIl').innerHTML='<option value="">Tüm iller ('+iller.length+')</option>'+iller.map(i=>`<option value="${esc(i)}">${esc(i)}</option>`).join('');
-  if(eskiIl&&iller.includes(eskiIl)){$('kIl').value=eskiIl;ilceDoldur();if(eskiIlce)$('kIlce').value=eskiIlce}
+  let secIl=eskiIl;
+  if(secIl&&!iller.includes(secIl)){
+    if(derinBaglantiIl&&sonKesfetYeri&&(sonKesfetYeri.il===''||iller.includes(sonKesfetYeri.il)))secIl=sonKesfetYeri.il;
+    else secIl=iller.includes(VARSAYILAN_IL)?VARSAYILAN_IL:'';
+  }
+  $('kIl').value=secIl;$('kIl').disabled=false;
+  ilceDoldur();
+  if(secIl===eskiIl&&eskiIlce&&[...$('kIlce').options].some(o=>o.value===eskiIlce))$('kIlce').value=eskiIlce;
+  if(derinBaglantiIl){
+    if(derinBaglantiIl===secIl)kesfetYeriKaydet(false);
+    derinBaglantiIl='';
+  }
 }
 function ilceDoldur(){
   const il=$('kIl').value,s=$('kIlce');
@@ -656,8 +692,8 @@ function kesfetHaritaCiz(l){
 }
 ['kAra'].forEach(i=>$(i).addEventListener('input',()=>{S.adet=40;clearTimeout(kesfetZ);kesfetZ=setTimeout(ciz,180)}));
 let kesfetZ=null;
-$('kIl').onchange=()=>{ilceDoldur();S.adet=40;ciz()};
-$('kIlce').onchange=()=>{S.adet=40;ciz()};
+$('kIl').onchange=()=>{ilceDoldur();kesfetYeriKaydet();S.adet=40;ciz()};
+$('kIlce').onchange=()=>{kesfetYeriKaydet();S.adet=40;ciz()};
 $('kesfetAcBtn').onclick=()=>{$('baslaKart').style.display='none';$('sonuc').style.display='';S.mod='kesfet';document.querySelectorAll('#modSeg button').forEach(x=>x.classList.toggle('on',x.dataset.m==='kesfet'));ciz()};
 
 // Harita
@@ -781,16 +817,6 @@ if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWo
 chipYaz();
 turVerisiIleYenile().then(basarili=>{
   if(!basarili)return;
-  const turAd=S.tur==='yakit'?' akaryakıt istasyonu':S.tur==='sarj'?' şarj noktası':' istasyon';
-  if($('sonuc').style.display==='none')$('durum').textContent=D.filter(suz).length.toLocaleString('tr')+turAd+' hazır.';
-  if(location.hash.startsWith('#kesfet=')){
-    let ilHedef='';try{ilHedef=decodeURIComponent(location.hash.slice(8))}catch(e){}
-    if([...$('kIl').options].some(o=>o.value===ilHedef)){
-      $('kIl').value=ilHedef;ilceDoldur();$('baslaKart').style.display='none';$('sonuc').style.display='';S.mod='kesfet';
-      document.querySelectorAll('#modSeg button').forEach(x=>x.classList.toggle('on',x.dataset.m==='kesfet'));ciz();
-    }
-  }
-  if(new URLSearchParams(location.search).get('mod')==='konum')konumIste();
-  if($('sonuc').style.display!=='none'||S.konum)ciz();
+  if(konumBaglantisi)konumIste();
 });
 </script></body></html>
