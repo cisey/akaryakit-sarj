@@ -36,7 +36,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         path=urlparse(self.path).path
         if Handler.previous15 and path in ('/','/index.html','/sw.js'):
             if path=='/sw.js':
-                old=(ROOT/'sw.js').read_text(encoding='utf-8').replace("CACHE_PREFIX+'v16'","CACHE_PREFIX+'v15'")
+                old=(ROOT/'sw.js').read_text(encoding='utf-8').replace("CACHE_PREFIX+'v17'","CACHE_PREFIX+'v15'")
                 assert hashlib.sha256(old.encode()).hexdigest()=='de343668fd2d1f4ac5ae44ab013b284d02a7611d2a9c96614d3561e5d23cbb61'
                 self.respond(old.encode(),'application/javascript');return
             old=(ROOT/'index.html').read_text(encoding='utf-8')
@@ -317,6 +317,22 @@ class FuelBrowser(unittest.TestCase):
         self.assertEqual(p.evaluate('kesfetHesapla().length'),163)
         p.close()
 
+    def test_00_header_title_is_home_link_every_page(self):
+        for w in (390,1366):
+            for theme in ('light','dark'):
+                for path in ('','hakkinda.html','istasyonlar.html','rehberler/','rehberler/Gaziantep.html','rehberler/Gaziantep-Nizip.html'):
+                    with self.subTest(w=w,theme=theme,path=path):
+                        c=self.context(w=w);c.add_init_script(f"localStorage.setItem('tema','{theme}')")
+                        p=self.page(c,path);header=p.locator('.fuel-atlas-header');header.wait_for();title=header.locator('.fuel-header-title');a=title.locator('a');self.assertEqual(a.count(),1);self.assertEqual(a.inner_text(),'Yakıt ve Şarj Atlası');self.assertEqual(a.evaluate('e=>e.href'),self.url)
+                        self.assertEqual(a.evaluate("e=>{let s=getComputedStyle(e);return [s.fontSize,s.fontWeight,s.color,s.textDecorationLine]}"),['17px' if w==390 else '21.6px','700','rgb(17, 24, 39)' if theme=='light' else 'rgb(241, 245, 249)','none'])
+                        self.assertGreaterEqual(a.bounding_box()['height'],44);self.assertEqual(round(header.bounding_box()['height']),53 if w==390 else 58);self.assertEqual(p.evaluate('document.documentElement.scrollWidth'),w)
+                        if path=='':
+                            self.ready(p);p.locator('#kIl').select_option('Kocaeli');p.locator('#kIlce').select_option('Derince');p.wait_for_selector('#liste .row')
+                        if w==390:a.click()
+                        else:a.focus();self.assertTrue(a.evaluate('e=>e===document.activeElement'));p.keyboard.press('Enter')
+                        p.wait_for_url(self.url);self.ready(p);p.wait_for_selector('#liste .row');self.assertEqual(p.locator('#kIl').input_value(),'Kocaeli' if path=='' else 'Gaziantep');self.assertEqual(p.locator('#kIlce').input_value(),'Derince' if path=='' else '');self.assertEqual(p.evaluate('S.mod'),'kesfet')
+                        self.assertEqual(p.evaluate('gpsCalls'),{'get':0,'watch':0});c.close();self.contexts.remove(c)
+
     def test_00_drawer_exact_turkey_shell(self):
         for w in (390,1366):
             for theme in ('light','dark'):
@@ -354,14 +370,14 @@ class FuelBrowser(unittest.TestCase):
         links.nth(1).click();p.wait_for_url('**/istasyonlar.html');self.assertTrue(p.locator('a[href="./"]').filter(has_text='Ana sayfaya dön').is_visible());p.locator('a[href="./"]').filter(has_text='Ana sayfaya dön').click();p.wait_for_url(self.url)
         p.locator('#openNavBtn').click();p.locator('#navDrawer .nav-primary-link').first.click();p.wait_for_url('**/rehberler/');p.locator('#openNavBtn').click();self.assertEqual(p.locator('#navDrawer .nav-primary-link').nth(1).get_attribute('href'),'../istasyonlar.html');p.locator('#navDrawer .nav-primary-link').nth(1).click();p.wait_for_url('**/istasyonlar.html')
 
-    def test_00_exact_v15_tab_cache_and_v16_update(self):
+    def test_00_exact_v15_tab_cache_and_v17_update(self):
         Handler.previous15=True
         c=self.context(sw=True,leaflet=True);c.add_init_script("if(!localStorage.getItem('akaryakit-sarj-defaults-v2')){localStorage.setItem('akaryakit-sarj-kesfet-yer-v1',JSON.stringify({il:'',ilce:''}));localStorage.setItem('akaryakit',JSON.stringify({tur:'hepsi',markalar:[],oz:0}));}")
         p=self.page(c);self.ready(p);self.assertEqual(p.locator('#kIl').input_value(),'');self.assertEqual(p.evaluate('S.tur'),'hepsi');p.wait_for_function("navigator.serviceWorker.controller!==null",timeout=30000)
         self.assertTrue(p.evaluate("caches.keys().then(keys=>keys.includes('akaryakit-sarj-v15'))"));self.assertIsNone(p.evaluate("localStorage.getItem('akaryakit-sarj-defaults-v2')"))
         Handler.previous15=False
         p.evaluate("navigator.serviceWorker.getRegistration().then(r=>r.update())")
-        p.wait_for_function("caches.keys().then(keys=>keys.includes('akaryakit-sarj-v16')&&!keys.includes('akaryakit-sarj-v15'))",timeout=30000)
+        p.wait_for_function("caches.keys().then(keys=>keys.includes('akaryakit-sarj-v17')&&!keys.includes('akaryakit-sarj-v15'))",timeout=30000)
         p.reload(wait_until='domcontentloaded');self.ready(p);p.wait_for_selector('#liste .row');self.assertEqual(p.locator('#kIl').input_value(),'Gaziantep');self.assertEqual(p.evaluate('S.tur'),'yakit');self.assertEqual(p.evaluate('kesfetHesapla().length'),163);self.assertEqual(p.evaluate("localStorage.getItem('akaryakit-sarj-defaults-v2')"),'1')
         self.assertEqual(p.locator('a.pill').filter(has_text='Ana sayfa').count(),0)
         self.assertEqual(p.evaluate('gpsCalls'),{'get':0,'watch':0})
@@ -588,7 +604,7 @@ class FuelBrowser(unittest.TestCase):
         p.evaluate("async()=>{const r=await navigator.serviceWorker.ready;await r.update()}")
         for _ in range(300):
             cache_keys=p.evaluate('caches.keys()')
-            if 'akaryakit-sarj-v16' in cache_keys and 'akaryakit-sarj-v11' not in cache_keys:break
+            if 'akaryakit-sarj-v17' in cache_keys and 'akaryakit-sarj-v11' not in cache_keys:break
             p.wait_for_timeout(100)
         else:self.fail('New worker did not activate: '+str(cache_keys))
         self.assertTrue(p.evaluate("async()=>!!(await(await caches.open('akaryakit-sarj-data-v1')).match(new URL('istasyonlar_sarj.json',location.href).href))"))

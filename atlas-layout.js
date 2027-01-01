@@ -86,7 +86,9 @@
     menu.setAttribute('aria-controls', 'navDrawer'); menu.setAttribute('aria-expanded', 'false');
     menu.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
     let title = root?.querySelector('h1') || document.createElement('strong');
-    title.className = 'fuel-header-title'; title.textContent = 'Yakıt ve Şarj Atlası';
+    title.className = 'fuel-header-title';
+    const home = document.createElement('a'); home.href = guide ? '../' : './';
+    home.textContent = 'Yakıt ve Şarj Atlası'; title.replaceChildren(home);
     if (!theme) {
       theme = document.createElement('button'); theme.id = 'temaBtn'; theme.type = 'button';
       theme.addEventListener('click', () => {
