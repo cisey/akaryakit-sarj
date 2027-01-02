@@ -197,12 +197,22 @@ class FuelBrowser(unittest.TestCase):
                     p.keyboard.press('Escape')
                     self.explore(p);p.locator('#kIl').select_option(label='Adana')
                     p.locator('#kIlce').select_option(label='Aladağ')
+                    control_palette={
+                        'light':['rgb(238, 242, 247)','rgb(203, 213, 225)','rgb(17, 24, 39)'],
+                        'dark':['rgb(35, 46, 62)','rgb(57, 69, 87)','rgb(241, 245, 249)']
+                    }
+                    def assert_neutral_controls(mode):
+                        for selector in ('#kIl','#kIlce','#kAra'):
+                            control=p.locator(selector)
+                            self.assertEqual(control.evaluate("e=>{const s=getComputedStyle(e);return [s.backgroundColor,s.borderTopColor,s.color]}"),control_palette[mode],selector)
+                    assert_neutral_controls(theme)
                     p.locator('#kAra').fill('ZAMBIL')
                     p.wait_for_function("(n)=>{const a=[...document.querySelectorAll('#liste .nm')];return a.length===1&&a[0].textContent===n}",arg=long_name,timeout=5000)
                     self.assertTrue(p.locator('#liste .nm').filter(has_text=long_name).is_visible())
                     self.assertEqual(p.evaluate('document.documentElement.scrollWidth'),width)
                     p.locator('#temaBtn').click();other=palette['dark' if theme=='light' else 'light']
                     p.wait_for_function("(v)=>document.querySelector('meta[name=theme-color]').content===v",arg=other,timeout=5000)
+                    assert_neutral_controls('dark' if theme=='light' else 'light')
                     p.goto(self.url+'rehberler/Gaziantep-Nizip.html',wait_until='domcontentloaded')
                     p.wait_for_function("(v)=>document.querySelector('meta[name=theme-color]').content===v",arg=other,timeout=5000)
                     self.assertEqual(p.locator('#openNavBtn').bounding_box()['width'],44)
