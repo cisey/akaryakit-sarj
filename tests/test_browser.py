@@ -36,10 +36,14 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         path=urlparse(self.path).path
         if Handler.previous15 and path in ('/','/index.html','/sw.js'):
             if path=='/sw.js':
-                old=(ROOT/'sw.js').read_text(encoding='utf-8').replace("CACHE_PREFIX+'v17'","CACHE_PREFIX+'v15'")
+                old=(ROOT/'sw.js').read_text(encoding='utf-8').replace("CACHE_PREFIX+'v18'","CACHE_PREFIX+'v15'")
                 assert hashlib.sha256(old.encode()).hexdigest()=='de343668fd2d1f4ac5ae44ab013b284d02a7611d2a9c96614d3561e5d23cbb61'
                 self.respond(old.encode(),'application/javascript');return
             old=(ROOT/'index.html').read_text(encoding='utf-8')
+            # Restore the original v15 behavior before applying historical transforms.
+            old=old.replace('x.kw||0,globalThis.istasyonSatiriIncele?.(x)!==false];','x.kw||0];')
+            old=old.replace('x[11]===true||globalThis.istasyonKonumuIncele','globalThis.istasyonKonumuIncele')
+
             old=re.sub(r'// One-time default migration requested explicitly:.*?// End default migration v2\n','',old,flags=re.S)
             old=re.sub(r"if\(S.mod==='kesfet'&&!\$\('kIl'\).value\)\{if\(!\[\.\.\.\$\('kIl'\).options\].*?kesfetYeriKaydet\(\)\}",'',old)
             a=old.index('<div id="navDrawer"');b=old.index('\n<script',a);old=old[:a]+(ROOT/'tests/fixtures/v15-drawer.txt').read_text(encoding='utf-8')+old[b:]
@@ -417,14 +421,14 @@ class FuelBrowser(unittest.TestCase):
         links.nth(1).click();p.wait_for_url('**/istasyonlar.html');self.assertTrue(p.locator('a[href="./"]').filter(has_text='Ana sayfaya dön').is_visible());p.locator('a[href="./"]').filter(has_text='Ana sayfaya dön').click();p.wait_for_url(self.url)
         p.locator('#openNavBtn').click();p.locator('#navDrawer .nav-primary-link').first.click();p.wait_for_url('**/rehberler/');p.locator('#openNavBtn').click();self.assertEqual(p.locator('#navDrawer .nav-primary-link').nth(1).get_attribute('href'),'../istasyonlar.html');p.locator('#navDrawer .nav-primary-link').nth(1).click();p.wait_for_url('**/istasyonlar.html')
 
-    def test_00_exact_v15_tab_cache_and_v17_update(self):
+    def test_00_exact_v15_tab_cache_and_v18_update(self):
         Handler.previous15=True
         c=self.context(sw=True,leaflet=True);c.add_init_script("if(!localStorage.getItem('akaryakit-sarj-defaults-v2')){localStorage.setItem('akaryakit-sarj-kesfet-yer-v1',JSON.stringify({il:'',ilce:''}));localStorage.setItem('akaryakit',JSON.stringify({tur:'hepsi',markalar:[],oz:0}));}")
         p=self.page(c);self.ready(p);self.assertEqual(p.locator('#kIl').input_value(),'');self.assertEqual(p.evaluate('S.tur'),'hepsi');p.wait_for_function("navigator.serviceWorker.controller!==null",timeout=30000)
         self.assertTrue(p.evaluate("caches.keys().then(keys=>keys.includes('akaryakit-sarj-v15'))"));self.assertIsNone(p.evaluate("localStorage.getItem('akaryakit-sarj-defaults-v2')"))
         Handler.previous15=False
         p.evaluate("navigator.serviceWorker.getRegistration().then(r=>r.update())")
-        p.wait_for_function("caches.keys().then(keys=>keys.includes('akaryakit-sarj-v17')&&!keys.includes('akaryakit-sarj-v15'))",timeout=30000)
+        p.wait_for_function("caches.keys().then(keys=>keys.includes('akaryakit-sarj-v18')&&!keys.includes('akaryakit-sarj-v15'))",timeout=30000)
         p.reload(wait_until='domcontentloaded');self.ready(p);p.wait_for_selector('#liste .row');self.assertEqual(p.locator('#kIl').input_value(),'Gaziantep');self.assertEqual(p.evaluate('S.tur'),'yakit');self.assertEqual(p.evaluate('kesfetHesapla().length'),163);self.assertEqual(p.evaluate("localStorage.getItem('akaryakit-sarj-defaults-v2')"),'1')
         self.assertEqual(p.locator('a.pill').filter(has_text='Ana sayfa').count(),0)
         self.assertEqual(p.evaluate('gpsCalls'),{'get':0,'watch':0})
@@ -617,6 +621,40 @@ class FuelBrowser(unittest.TestCase):
         cards.wait_for_selector('.card');self.assertGreater(cards.locator('.card .atlas-konum-uyari').count(),0)
         self.assertEqual(cards.locator('.card').filter(has=cards.locator('.atlas-konum-uyari')).locator('a').count(),0)
 
+
+    def test_02b_exact_41burda_hold(self):
+        for width in (390,1366):
+            for theme in ('light','dark'):
+                c=self.context(w=width,leaflet=True,cluster=False,gps=(40.765441,29.940809))
+                c.add_init_script("localStorage.setItem('tema',"+json.dumps(theme)+")")
+                p=self.page(c);self.ready(p);self.explore(p)
+                self.filters(p);p.locator('#turChips [data-t=sarj]').click();self.ready(p,'sarj')
+                p.locator('#kIl').select_option('Kocaeli');p.locator('#kIlce').select_option('Izmit' if 'Izmit' in p.locator('#kIlce option').all_text_contents() else 'İzmit')
+                p.locator('#kAra').fill('41 Burda')
+                p.wait_for_function("()=>kesfetHesapla().filter(o=>o.x[11]).length===2")
+                p.wait_for_function("()=>document.querySelectorAll('#liste .atlas-konum-uyari').length===2")
+                held=p.locator('#liste .row').filter(has=p.locator('.atlas-konum-uyari'))
+                self.assertEqual(held.count(),2)
+                self.assertEqual(held.locator('a.git').count(),0)
+                self.assertEqual(p.evaluate("D.filter(x=>x[2]===40.765441&&x[3]===29.940809).filter(konumSupheli).length"),1)
+                self.assertEqual(p.evaluate("D.filter(x=>x[2]===40.765441&&x[3]===29.940809).filter(x=>!konumSupheli(x)).length"),3)
+                p.locator('#btnHarita').click()
+                self.assertEqual(p.evaluate("kume.getLayers().length"),p.evaluate("kesfetHesapla().filter(o=>!konumSupheli(o.x)).length"))
+                nearby=p.evaluate("()=>{S.konum={lat:40.765441,lon:29.940809};S.cap=3;S.mod='yakin';return hesapla().filter(o=>o.x[2]===40.765441&&o.x[3]===29.940809).length}")
+                self.assertEqual(nearby,3)
+                route=p.evaluate("()=>{R.pts=[[40.74,29.94],[40.78,29.95]];R.cum=[0,km(40.74,29.94,40.78,29.95)];R.koridor=3;R.imza='';rotaHesapla();return [R.liste.filter(o=>o.x[11]).length,R.liste.filter(o=>o.x[2]===40.765441&&o.x[3]===29.940809).length]}")
+                self.assertEqual(route,[0,3])
+                guide=self.page(c,'rehberler/Kocaeli-Izmit.html')
+                guide.wait_for_selector('#list .row')
+                held=guide.locator('#list .row').filter(has_text=re.compile('41 burda',re.I)).filter(has=guide.locator('.atlas-konum-uyari'))
+                self.assertEqual(held.count(),2)
+                self.assertEqual(held.locator('a.git').count(),0)
+                cards=self.page(c,'istasyonlar.html?q=41%20Burda')
+                cards.wait_for_selector('.card')
+                held=cards.locator('.card').filter(has=cards.locator('.atlas-konum-uyari'))
+                self.assertEqual(held.count(),2)
+                self.assertEqual(held.locator('a').count(),0)
+
     def test_03_return_to_route_recalculates(self):
         c=self.context();p=self.page(c);self.ready(p);self.manual_route(p)
         before=p.evaluate('R.liste.length');self.assertGreater(before,21)
@@ -651,7 +689,7 @@ class FuelBrowser(unittest.TestCase):
         p.evaluate("async()=>{const r=await navigator.serviceWorker.ready;await r.update()}")
         for _ in range(300):
             cache_keys=p.evaluate('caches.keys()')
-            if 'akaryakit-sarj-v17' in cache_keys and 'akaryakit-sarj-v11' not in cache_keys:break
+            if 'akaryakit-sarj-v18' in cache_keys and 'akaryakit-sarj-v11' not in cache_keys:break
             p.wait_for_timeout(100)
         else:self.fail('New worker did not activate: '+str(cache_keys))
         self.assertTrue(p.evaluate("async()=>!!(await(await caches.open('akaryakit-sarj-data-v1')).match(new URL('istasyonlar_sarj.json',location.href).href))"))

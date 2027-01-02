@@ -222,7 +222,7 @@
   let qt = null;
   const mapNot = document.createElement("p");
   mapNot.className="sarj-not";mapNot.setAttribute("role","status");mapNot.hidden=true;mapEl.before(mapNot);
-  const konumSupheli=x=>globalThis.istasyonKonumuIncele?.(x.la,x.lo,true)!==false;
+  const konumSupheli=x=>x.h===1||globalThis.istasyonKonumuIncele?.(x.la,x.lo,true)!==false;
   const konumUyari='<span class="atlas-konum-uyari">Konum incelemede</span>';
 
   for (const x of I) {

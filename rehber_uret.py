@@ -17,7 +17,7 @@ import re
 import argparse
 from datetime import date
 from pathlib import Path
-from konum_inceleme import incele, keys
+from konum_inceleme import incele, keys, row_hold
 import urllib.parse
 
 KOK = os.path.dirname(os.path.abspath(__file__))
@@ -148,6 +148,8 @@ def kayit_hazirla(ham_liste, is_il):
             "la": round(float(x["e"]), 5),
             "lo": round(float(x["b"]), 5),
         }
+        if row_hold(x):
+            obj["h"] = 1
         if is_il and x.get("_ic"):
             obj["d"] = x["_ic"]
         if x.get("kw"):
@@ -193,7 +195,7 @@ def sayfa_html_uret(
     veri_json = json.dumps(veri_obj, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 
     def riskli(x):
-        return f'{round(x["la"]*100000)}:{round(x["lo"]*100000)}' in risk_keys
+        return x.get('h') == 1 or f'{round(x["la"]*100000)}:{round(x["lo"]*100000)}' in risk_keys
 
     canon = f"{CANLI_KOK}/rehberler/{dosya_adi}"
     top_n = sorted(ogeler, key=lambda x: (tr_sort_key(x.get("d", "")), tr_sort_key(x["n"])))[:25]

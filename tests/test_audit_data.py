@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
-from konum_inceleme import render, incele, keys
+from konum_inceleme import render, incele, keys, row_hold, ROW_FIELDS
 from temizle_ilce import hazirla
 
 class AuditData(unittest.TestCase):
@@ -44,6 +44,35 @@ class AuditData(unittest.TestCase):
         self.assertEqual(json.loads(r.stdout),[expected,expected_guide])
         self.assertEqual(len(expected),186)
         self.assertEqual(len(expected_guide),186)
+
+
+    def test_exact_source_row_review_only(self):
+        rows=[json.loads((ROOT/f'istasyonlar_{t}.json').read_text(encoding='utf8')) for t in ('yakit','sarj')]
+        all_rows=rows[0]+rows[1]
+        holds=[r for r in all_rows if row_hold(r)]
+        self.assertEqual([(r['m'],r['n']) for r in holds],[('VOLTRUN','41 BURDA AVM'),('WAT','41 Burda AVM')])
+        others=[r for r in all_rows if (r['e'],r['b'])==(40.765441,29.940809) and not row_hold(r)]
+        self.assertEqual(len(others),3)
+        for r in holds:
+            for field in ROW_FIELDS:
+                changed={**r,field: (r[field]+0.000001 if field in ('e','b') else r[field]+'x')}
+                self.assertFalse(row_hold(changed))
+        js="require('./istasyon-konum.js');const d=JSON.parse(require('fs').readFileSync(0,'utf8')); console.log(JSON.stringify(d.filter(istasyonSatiriIncele).map(r=>r.m)))"
+        r=subprocess.run(['node','-e',js],cwd=ROOT,input=json.dumps(all_rows).encode('utf8'),capture_output=True)
+        self.assertEqual(r.returncode,0,r.stderr)
+        self.assertEqual(json.loads(r.stdout),['VOLTRUN','WAT'])
+        for page in ('Kocaeli.html','Kocaeli-Izmit.html'):
+            html=(ROOT/'rehberler'/page).read_text(encoding='utf8')
+            self.assertEqual(html.count('"h":1'),2)
+        html=(ROOT/'rehberler'/'Kocaeli-Izmit.html').read_text(encoding='utf8')
+        for item in re.findall(r'<li>.*?</li>',html):
+            if '41 Burda' in item or '41 BURDA' in item:
+                self.assertNotIn('maps/dir',item)
+                self.assertIn('Konum incelemede',item)
+        ld=json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>',html,re.S).group(1))
+        targets=[x['item'] for x in ld['itemListElement'] if '41 Burda' in x['item']['name'] or '41 BURDA' in x['item']['name']]
+        self.assertEqual(len(targets),2)
+        self.assertTrue(all('url' not in x for x in targets))
 
     def test_no_cross_province_and_sockets_preserved(self):
         a={'tur':'sarj','m':'Test','n':'A','il':'Ankara','ic':'Çankaya','e':39.9,'b':32.8,'f':['ac'],'kw':22}

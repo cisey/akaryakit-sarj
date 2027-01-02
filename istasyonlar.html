@@ -32,7 +32,7 @@ const fields=['q','city','district','type','brand','sort'];
 const BRANDS={OP:'Opet',PO:'Petrol Ofisi',SH:'Shell',TO:'Total',AY:'Aytemiz',AL:'Alpet',SU:'Sunpet',MO:'M Oil',TP:'TPPD',KA:'Kadoil'};
 let rows=[], page=1, pages=1;
 async function json(tur){const response=await fetch('./istasyonlar_'+tur+'.json');if(!await globalThis.istasyonYanitiGecerli?.(response,tur))throw Error('Veri yüklenemedi');return response.json();}
-const konumSupheli=r=>globalThis.istasyonKonumuIncele?.(r.lat,r.lon)!==false;
+const konumSupheli=r=>r.review===true||globalThis.istasyonKonumuIncele?.(r.lat,r.lon)!==false;
 function options(id,values,placeholder){const select=$(id);select.replaceChildren(new Option(placeholder,''));[...new Set(values)].filter(Boolean).sort(order.compare).forEach(v=>select.add(new Option(v,v)));}
 function districts(){options('district',rows.filter(r=>r.city===$('city').value).map(r=>r.district),$('city').value?'Tüm ilçeler':'Önce il seç');$('district').disabled=!$('city').value;}
 function brands(){
@@ -67,7 +67,7 @@ function render(){
 async function load(){
  $('retry').hidden=true;$('count').textContent='Veriler yükleniyor…';
  try{
-  const data=await Promise.all([json('yakit'),json('sarj')]);rows=data.flat().map(r=>({name:r.n,city:r.il,district:r.ic,type:r.tur==='sarj'?'Elektrikli şarj':'Akaryakıt',brand:BRANDS[r.m]||r.m||'',lat:r.e,lon:r.b,power:Number(r.kw)||0,features:(r.f||[]).map(f=>({lpg:'LPG',dc:'DC hızlı şarj',ac:'AC şarj',market:'Market',yikama:'Yıkama'}[f]||'')).filter(Boolean).join(' · ')}));
+  const data=await Promise.all([json('yakit'),json('sarj')]);rows=data.flat().map(r=>({review:globalThis.istasyonSatiriIncele?.(r)!==false,name:r.n,city:r.il,district:r.ic,type:r.tur==='sarj'?'Elektrikli şarj':'Akaryakıt',brand:BRANDS[r.m]||r.m||'',lat:r.e,lon:r.b,power:Number(r.kw)||0,features:(r.f||[]).map(f=>({lpg:'LPG',dc:'DC hızlı şarj',ac:'AC şarj',market:'Market',yikama:'Yıkama'}[f]||'')).filter(Boolean).join(' · ')}));
   rows.forEach(r=>r.search=fold([r.name,r.city,r.district,r.type,r.brand].join(' ')));
   options('city',rows.map(r=>r.city),'Tüm iller');options('type',rows.map(r=>r.type),'Tümü');options('brand',rows.map(r=>r.brand),'Tüm markalar');
   const params=new URLSearchParams(location.search);for(const id of ['q','city','type','brand','sort']){const value=params.get(id);if(value!==null&&(id==='q'||[...$(id).options].some(o=>o.value===value)))$(id).value=value;}
