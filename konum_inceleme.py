@@ -13,6 +13,22 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 
+# Exact source-row review keys. No nearest-point or rounded-key matching.
+# WAT: official operator card 4163372 contradicts source point (~907 m).
+# VOLTRUN: mall access point differs (~1079 m); operator point unconfirmed.
+ROW_FIELDS=('tur','m','n','il','ic','e','b')
+ROW_HOLDS=frozenset({
+    ('sarj','WAT','41 Burda AVM','KOCAELİ','İZMİT',40.748607,29.947478),
+    ('sarj','VOLTRUN','41 BURDA AVM','KOCAELİ','İZMİT',40.765441,29.940809),
+})
+
+def row_key(row):
+    return tuple(row.get(k) for k in ROW_FIELDS)
+
+def row_hold(row):
+    return row_key(row) in ROW_HOLDS
+
+
 def incele(fuel, charge):
     groups = collections.defaultdict(list)
     for row in fuel + charge:
@@ -30,6 +46,7 @@ def render(root=ROOT):
     data = {t:(root/f'istasyonlar_{t}.json').read_bytes() for t in ('yakit','sarj')}
     records = {t:json.loads(raw) for t,raw in data.items()}
     bad = incele(records['yakit'], records['sarj'])
+    hold_keys=[row_key(r) for rows in records.values() for r in rows if row_hold(r)]
     summary = {'groups':len(bad),'records':sum(map(len,bad.values())),
                'multiProvince':sum(len({r['il'] for r in rows})>1 for rows in bad.values())}
     src = {
@@ -38,6 +55,8 @@ def render(root=ROOT):
             '(() => {\n  const key=(a,b)=>a+":"+b;\n'
             '  const tam=new Set('+json.dumps(sorted(bad),separators=(',',':'))+'.map(([a,b])=>key(a,b)));\n'
             '  const rehber=new Set('+json.dumps(sorted({(round(a,5),round(b,5)) for a,b in bad}),separators=(',',':'))+'.map(([a,b])=>key(a,b)));\n'
+            '  const satir=new Set('+json.dumps(sorted(set(hold_keys)),separators=(',',':'))+'.map(r=>JSON.stringify(r)));\n'
+            '  globalThis.istasyonSatiriIncele=r=>!!r&&satir.has(JSON.stringify([r.tur,r.m,r.n,r.il,r.ic,r.e,r.b]));\n'
             '  globalThis.istasyonKonumuIncele=(a,b,yuvarlanmis=false)=>!Number.isFinite(a)||!Number.isFinite(b)||(yuvarlanmis?rehber:tam).has(key(a,b));\n})();\n',
         'istasyon-veri-ozeti.js':
             '// konum_inceleme.py ile üretildi; veri ve konum inceleme haritası aynı sürüm.\n'

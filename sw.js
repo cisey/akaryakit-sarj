@@ -1,7 +1,7 @@
 // Yakıt ve Şarj Atlası — çevrimdışı önbellek
 importScripts('istasyon-veri-ozeti.js','istasyon-veri.js');
 const CACHE_PREFIX='akaryakit-sarj-';
-const V=CACHE_PREFIX+'v17';
+const V=CACHE_PREFIX+'v18';
 const DATA=CACHE_PREFIX+'data-v1';
 const SCOPE=new URL(self.registration.scope);
 const KABUK=['./','index.html','hakkinda.html','atlas-family.css','atlas-layout.js',

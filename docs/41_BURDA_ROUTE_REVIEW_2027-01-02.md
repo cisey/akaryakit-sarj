@@ -1,0 +1,7 @@
+# 41 Burda route review (draft, no deployment)
+
+- WAT 41 Burda AVM: the operator's [official map](https://www.watmobilite.com/istasyon-haritasi/kocaeli), card 4163372, disagrees with the current source position by approximately 907 m. Operator point is evidence, not a verified vehicle entrance.
+- VOLTRUN 41 BURDA AVM: the [mall's access page](https://www.41burda.com/ulasim) differs from the source by approximately 1079 m; it is not a verified charging-station point. Operator access returned HTTP 429 and was not retried. Wrong-provider Google candidate rejected.
+- Exact identity is station type, operator, original name, province, district, unrounded latitude and longitude. The two source rows receive a route hold only; no data or point replacement. The existing 58 cross-district groups / 186 records stay unchanged. Three other records at the shared VOLTRUN coordinate stay eligible; their points are not certified by this change.
+- The source JSON SHA-256 and counts (8,461 fuel; 8,536 charge) are unchanged. Guides carry a source-derived flag so rounded guide coordinates cannot lock other rows.
+- Local validation: Python static 12/12; actual Chromium 390/1366 light/dark, main list/map, proximity and route calculation, district guide and station cards; no-script/JSON-LD tested by source assertions. Full CI and owner publication decision pending. No physical vehicle entrance or new Google ID verified.

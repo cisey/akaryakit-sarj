@@ -218,7 +218,7 @@ function kayitIsle(j){
     if(ev){const ad=x.m===x.m.toLocaleLowerCase('tr')?bas(x.m):x.m;if(!opIdx.has(x.m)){opIdx.set(x.m,BR.length);BR.push([ad,'#10b981'])}bi=opIdx.get(x.m)}
     else{bi=KOD[x.m];if(bi==null)return null}
     let fl=(x.f||[]).reduce((a,k)=>a|(FB[k]||0),0);if(ev)fl|=2;
-    const r=[bi,istasyonAdi(x.n,x.m==='KA'),x.e,x.b,fl,ilceTemiz(x.ic),bas(x.il||''),'',ev?1:0,/^https?:/.test(x.url||'')?x.url:'',x.kw||0];
+    const r=[bi,istasyonAdi(x.n,x.m==='KA'),x.e,x.b,fl,ilceTemiz(x.ic),bas(x.il||''),'',ev?1:0,/^https?:/.test(x.url||'')?x.url:'',x.kw||0,globalThis.istasyonSatiriIncele?.(x)!==false];
     r[7]=fold(String(x.n||'')+' '+r[1]+' '+r[5]+' '+r[6]+' '+BR[bi][0]);
     return r;
   }).filter(Boolean);
@@ -420,7 +420,7 @@ function hesapla(){
 }
 function yonYazi(r){if(r==null)return'';const a=Math.abs(r);return a<=50?'önünde':a>=130?'arkanda':(r>0?'sağında':'solunda')}
 function ok(r){return`<svg viewBox="0 0 24 24" style="transform:rotate(${r}deg)"><path d="M12 2 L19 21 L12 17 L5 21 Z" fill="var(--accent)"/></svg>`}
-const konumSupheli=x=>globalThis.istasyonKonumuIncele?.(x[2],x[3])!==false;
+const konumSupheli=x=>x[11]===true||globalThis.istasyonKonumuIncele?.(x[2],x[3])!==false;
 const konumUyari='<span class="atlas-konum-uyari">Konum incelemede</span>';
 const googleProfil=x=>konumSupheli(x)?'':globalThis.istasyonGoogleProfili?.(BR[x[0]][0],x[2],x[3])||"";
 const gitLink=x=>`https://www.google.com/maps/dir/?api=1&destination=${x[2]},${x[3]}&travelmode=driving`;
